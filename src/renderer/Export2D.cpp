@@ -1,9 +1,11 @@
 // license:GPLv3+
+// Copyright (C) 2026 TheMelooh. Written for VUPIICS (not upstream Visual Pinball X).
 // Export2D: see Export2D.h
 
 #include "core/stdafx.h"
 #include "renderer/RenderView.h"
 #include "Export2D.h"
+#include "Play2DFormat.h"
 #include "Export2DWeight.h"
 #include "core/vpversion.h"
 
@@ -5886,6 +5888,8 @@ static bool BakeFinal()
    if (!hidden.empty())
       j["parti_nascoste"] = hidden;
    j["pagine_atlante"] = pageH.size();
+   // format number of the package (Play2DFormat.h): the 2D player warns when the package is newer than what it can read
+   j["formato_play2d"] = Play2DFormat::PLAY2D_FORMAT;
    {
       std::ofstream f(out / "play2d.json", std::ios::trunc);
       f << j.dump(2) << "\n";

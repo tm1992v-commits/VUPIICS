@@ -1,3 +1,4 @@
+# Modified in 2026 by TheMelooh for VUPIICS; original file from Visual Pinball X (Randy Davis and the VPX team).
 # test runner CMake file to be included in main project CMakeLists
 #
 # vpx-test is a doctest based test runner that shares the application sources but provides

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 TheMelooh. Written for VUPIICS (not upstream Visual Pinball X).
 """stato_inquadratura.py - R21J (08/12/2026), owner's decision: il tavolo deve riempire lo schermo
 
 Writes the framing (zoom, move) that makes the DECLARED rectangle of a table fill the screen, computed from the camera

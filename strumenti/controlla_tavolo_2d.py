@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 TheMelooh. Written for VUPIICS (not upstream Visual Pinball X).
 """controlla_tavolo_2d.py - R18E (07/12/2026), comparison scale fixed in R18F
 
 Is everything VPX draws present in the 2D package (or declared)?

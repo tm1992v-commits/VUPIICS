@@ -1,4 +1,5 @@
 #!/bin/bash
+# Copyright (C) 2026 TheMelooh. Written for VUPIICS (not upstream Visual Pinball X).
 # Plays a 2D exported table (folder <table>_2d next to the .vpx) with the lightweight 2D drawing (Play2DMode = 2).
 # Physics and script are the normal VPX ones. Usage: play_2d.sh table.vpx [--fullscreen]
 VPX_DIR="${VPX_DIR:-$(cd "$(dirname "$0")" && pwd)}"

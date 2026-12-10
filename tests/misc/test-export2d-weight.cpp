@@ -1,4 +1,5 @@
 // license:GPLv3+
+// Copyright (C) 2026 TheMelooh. Written for VUPIICS (not upstream Visual Pinball X).
 
 #include "core/stdafx.h"
 #include "../vpx-test.h"

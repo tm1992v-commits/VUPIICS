@@ -1,4 +1,5 @@
 // license:GPLv3+
+// Copyright (C) 2026 TheMelooh. Written for VUPIICS (not upstream Visual Pinball X).
 // Play2D: lightweight 2D runtime of the Export2D experiment (not upstream VPX).
 // Physics, script and events stay the normal VPX ones; only the drawing changes: instead of the 3D pipeline (HDR targets,
 // static prepass blits, post processing), the frame is composed directly on the output from images baked on the PC:

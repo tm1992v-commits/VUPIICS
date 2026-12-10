@@ -1,4 +1,5 @@
 // license:GPLv3+
+// Copyright (C) 2026 TheMelooh. Written for VUPIICS (not upstream Visual Pinball X).
 // R21C (08/12/2026): counter of the frames the DISPLAY really shows (see FramesShown.h).
 // The code below runs on the render thread, right AFTER the swap of the frame (bgfx::frame): that is the moment in which
 // the EGL window surface of the game is certainly current on this thread, so that is where EGL is asked about the

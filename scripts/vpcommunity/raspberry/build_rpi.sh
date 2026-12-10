@@ -1,4 +1,5 @@
 #!/bin/bash
+# Copyright (C) 2026 TheMelooh. Written for VUPIICS (not upstream Visual Pinball X).
 # Builds VUPIICS for Raspberry Pi ON the Raspberry (Raspberry Pi OS 64 bit, Bookworm or newer), with the same
 # steps as the official VPX "rpi" build (.github/workflows/vpinball.yml). NOT TESTED YET: no Raspberry was available.
 # Usage: ./build_rpi.sh /path/to/vpcommunity     Time: the external libraries take hours the first time.

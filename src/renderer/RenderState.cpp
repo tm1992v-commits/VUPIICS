@@ -1,4 +1,5 @@
 // license:GPLv3+
+// Modified in 2026 by TheMelooh for VUPIICS; original file from Visual Pinball X (Randy Davis and the VPX team).
 
 #include "core/stdafx.h"
 #include "RenderState.h"

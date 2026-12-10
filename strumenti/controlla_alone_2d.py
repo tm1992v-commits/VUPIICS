@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 TheMelooh. Written for VUPIICS (not upstream Visual Pinball X).
 # R20D4 (07/12/2026): comparison of the halo of the lights that TINGE (a bulb light with modulate_vs_add >= 0.5 multiplies
 # the table instead of adding light) between the two worlds: for every point, the mean increase per channel in the ring r..3r
 # around the ball (photo CON the alone - photo WITHOUT it), in linear light, and the ratio 2D/3D. The 3D copies are the ones

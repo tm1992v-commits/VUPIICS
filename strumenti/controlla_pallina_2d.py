@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 TheMelooh. Written for VUPIICS (not upstream Visual Pinball X).
 """controlla_pallina_2d.py - R17B (07/12/2026)
 
 Anti-regression tool for the ball under the see-through parts.

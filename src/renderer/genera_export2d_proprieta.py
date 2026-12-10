@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # license:GPLv3+
+# Copyright (C) 2026 TheMelooh. Written for VUPIICS (not upstream Visual Pinball X).
 """Writes Export2DProps.inc: for each scriptable part class, the names of its readable script properties.
 
 The names are taken ONLY from VPX files marked `// license:GPLv3+` on line 1: the part headers (`src/parts/*.h`,

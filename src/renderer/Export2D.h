@@ -1,4 +1,5 @@
 // license:GPLv3+
+// Copyright (C) 2026 TheMelooh. Written for VUPIICS (not upstream Visual Pinball X).
 // Export2D: saves the fully accumulated static prepass (color + depth) of the playfield view to files, so that a
 // 2D runtime can reuse it instead of rendering the static parts. Activated by the VPX_EXPORT2D environment variable
 // (value = output folder). Part of the VUPIICS 2D export (not upstream VPX).

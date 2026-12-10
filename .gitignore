@@ -35,3 +35,9 @@ VisualPinball.sln
 /.build
 
 /.cache/
+
+# Local work files that stay on the PC
+deepseek_log/
+impostazioni_export/
+__pycache__/
+/build/

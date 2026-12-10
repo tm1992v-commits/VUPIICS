@@ -3,7 +3,7 @@
 # Copyright (C) 2026 TheMelooh. Checks that licenses, notices and the AI rules of VUPIICS are still in place.
 cd "$(dirname "$0")/../.." || exit 2
 fail=0
-for f in LICENSE COPYING docs/license.txt LICENSING.md LICENSING.it.md THIRD_PARTY_NOTICES.md branding/LICENSE.md AGENTS.md; do
+for f in LICENSE COPYING AUTHORS.md docs/license.txt LICENSING.md LICENSING.it.md THIRD_PARTY_NOTICES.md branding/LICENSE.md AGENTS.md; do
   [ -s "$f" ] || { echo "MISSING: $f"; fail=1; }
 done
 grep -q "GNU GENERAL PUBLIC LICENSE" COPYING || { echo "COPYING: full GPL-3.0 text missing"; fail=1; }

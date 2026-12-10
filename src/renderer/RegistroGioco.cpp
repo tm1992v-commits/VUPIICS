@@ -1,4 +1,5 @@
 // license:GPLv3+
+// Copyright (C) 2026 TheMelooh. Written for VUPIICS (not upstream Visual Pinball X).
 // RegistroGioco: see RegistroGioco.h
 //
 // Design notes (R18G, 07/12/2026):

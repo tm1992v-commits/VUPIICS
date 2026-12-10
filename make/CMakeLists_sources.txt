@@ -1,3 +1,4 @@
+# Modified in 2026 by TheMelooh for VUPIICS; original file from Visual Pinball X (Randy Davis and the VPX team).
 set(VPX_SOURCES
    plugins/plugins/MediaPlugin.h
    plugins/plugins/MsgPlugin.h
@@ -256,6 +257,7 @@ set(VPX_SOURCES
    src/renderer/FramesShown.h
    src/renderer/Play2D.cpp
    src/renderer/Play2D.h
+   src/renderer/Play2DFormat.h
    src/renderer/RegistroGioco.cpp
    src/renderer/RegistroGioco.h
    src/renderer/Renderer.h

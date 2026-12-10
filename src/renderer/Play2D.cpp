@@ -1,9 +1,12 @@
 // license:GPLv3+
+// Copyright (C) 2026 TheMelooh. Written for VUPIICS (not upstream Visual Pinball X).
 // Play2D: see Play2D.h
 
 #include "core/stdafx.h"
 #include "Play2D.h"
 #include "Export2D.h"
+#include "Play2DFormat.h"
+#include "ui/live/LiveUI.h"
 
 #include "core/player.h"
 #include "renderer/FramesShown.h"
@@ -51,6 +54,7 @@ struct Layer
 
 static PinTable* s_table = nullptr;
 static int s_state = -1; // -1 not tried, 0 missing, 1 ready
+static string s_avvisoFormato; // warning shown once on screen when the package is newer than this player (Play2DFormat.h)
 static Layer s_fondo, s_sopra, s_palla;
 static float s_soglia = 60.f; // Height (VPU) above which a ball is drawn over the 'sopra' layer
 static vector<Layer> s_atlas; // atlas pages (atlas.png, atlas_1.png...), each at most 2048 x 2048
@@ -1023,6 +1027,16 @@ bool IsReady(PinTable* table)
          {
             std::ifstream f(folder / "play2d.json");
             const nlohmann::json j = nlohmann::json::parse(f);
+            // format of the package (Play2DFormat.h): packages without the field are format 1
+            const int formato = j.value("formato_play2d", 1);
+            if (formato > Play2DFormat::PLAY2D_FORMAT)
+            {
+               s_avvisoFormato = "This 2D table was baked with a newer format (" + std::to_string(formato) + ") than this app can read ("
+                  + std::to_string(Play2DFormat::PLAY2D_FORMAT) + "): it may look or play wrong. Update the app.";
+               PLOGE << "Play2D: " << s_avvisoFormato;
+            }
+            else
+               PLOGI << "Play2D: package format " << formato << " (this player reads up to " << Play2DFormat::PLAY2D_FORMAT << ")";
             s_soglia = j.value("soglia_sopra", s_soglia);
             if (j.contains("camera") && j.contains("inv_vp") && j["inv_vp"].size() == 16 && std::filesystem::exists(folder / "distanza.bin"))
             {
@@ -4019,6 +4033,11 @@ void TestGrid()
 
 void Render(RenderView* view, bool runGameLogic)
 {
+   if (!s_avvisoFormato.empty() && g_pplayer->m_liveUI)
+   {
+      g_pplayer->m_liveUI->PushNotification(s_avvisoFormato, 15000);
+      s_avvisoFormato.clear();
+   }
    MisuraStart(); // measurement tool (PLAY2D_MISURA), does nothing when it is off
    const auto t_in = std::chrono::steady_clock::now();
    Renderer* const r = g_pplayer->m_renderer.get();

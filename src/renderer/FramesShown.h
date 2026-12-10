@@ -1,4 +1,5 @@
 // license:GPLv3+
+// Copyright (C) 2026 TheMelooh. Written for VUPIICS (not upstream Visual Pinball X).
 // R21C (08/12/2026): how many frames the DISPLAY really shows, not how many the game draws.
 // The counter of Play2D used to count its own draw calls, so on the Redmi of 07/12 it said 60 while the phone
 // (SurfaceFlinger, dumpsys SurfaceFlinger --latency) was showing 30. This is the small counter that the render loop

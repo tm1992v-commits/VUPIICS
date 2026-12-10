@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 TheMelooh. Written for VUPIICS (not upstream Visual Pinball X).
 # confronta_registro.py (R18G, 07/12/2026): compares the fields that REALLY change during play (registro_gioco.json,
 # written by the VPX recorder renderer/RegistroGioco.cpp) with what the current 2D bake follows.
 #

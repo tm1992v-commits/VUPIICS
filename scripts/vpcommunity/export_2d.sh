@@ -1,4 +1,5 @@
 #!/bin/bash
+# Copyright (C) 2026 TheMelooh. Written for VUPIICS (not upstream Visual Pinball X).
 # Command line Export 2D (the same steps as the editor "Export 2D" menu).
 # Usage: [STEP=...] [OUTPUT=folder] export_2d.sh table.vpx work_folder [Key=value ...]   (keys of [TableOverride])
 # STEP: fondo (background), palette (flippers), luci (lights), pezzi (moving parts), palla (ball), tutti (all five,

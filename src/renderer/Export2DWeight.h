@@ -1,4 +1,5 @@
 // license:GPLv3+
+// Copyright (C) 2026 TheMelooh. Written for VUPIICS (not upstream Visual Pinball X).
 // Export2DWeight: "table weight" summary printed by the 2D export (Export2D).
 //
 // The Pinball Editor 2D (Godot plugin) shows the same summary in its CHECK (ControlliEditor.peso / riassunto_peso):

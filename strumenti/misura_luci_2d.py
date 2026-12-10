@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 TheMelooh. Written for VUPIICS (not upstream Visual Pinball X).
 """misura_luci_2d.py - R17M (07/12/2026)
 
 How much light each world ADDS inside the disc of the ball when the lights go from all out

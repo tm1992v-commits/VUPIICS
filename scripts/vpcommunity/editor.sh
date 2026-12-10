@@ -1,4 +1,5 @@
 #!/bin/bash
+# Copyright (C) 2026 TheMelooh. Written for VUPIICS (not upstream Visual Pinball X).
 # Starts the VPX LiveEdit editor (preview, declared unstable by the VPX authors) with the VUPIICS Export 2D menu.
 # Usage: editor.sh [table.vpx]      (run from the program folder, or set VPX_DIR)
 # Safety copies: before opening and every 3 minutes, if the table changed, in <table folder>/backups/ (last 30).
