@@ -1,5 +1,7 @@
 # VUPIICS
 
+> **License:** GPL-3.0-or-later fork of Visual Pinball X (Randy Davis and the VPX team) — VUPIICS changes Copyright (C) 2026 TheMelooh. Keep all licenses and notices; never present this code as your own; the name and icon are reserved. Read [LICENSING.md](LICENSING.md) before using the code.
+
 *Formerly the 2D work of VPCommunity: same code, new name and icon, so it is not confused with Visual Pinball X or with other forks.*
 
 ![VUPIICS icon](branding/VUPIICS_icon_1024.png)
