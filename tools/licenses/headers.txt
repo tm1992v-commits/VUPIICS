@@ -1000,3 +1000,5 @@ tests/vpx-test.cpp	license:GPLv3+
 tests/vpx-test.h	license:GPLv3+
 THIRD_PARTY_NOTICES.md	license:GPLv3+
 tools/branding/make_icon.py	SPDX-License-Identifier
+src/core/AppName.h	TheMelooh
+src/renderer/Window.cpp	TheMelooh

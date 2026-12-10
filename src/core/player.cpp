@@ -2,6 +2,7 @@
 // Modified in 2026 by TheMelooh for VUPIICS; original file from Visual Pinball X (Randy Davis and the VPX team).
 
 #include "core/stdafx.h"
+#include "core/AppName.h"
 #include "renderer/RenderView.h"
 #include "renderer/Play2D.h"
 #include "renderer/Export2D.h"
@@ -313,7 +314,7 @@ Player::Player(PinTable *const table, const PlayMode playMode, LoadProgress &loa
       }
       else
       {
-         m_playfieldWnd = new VPX::Window("Visual Pinball Player"s, settings, VPXWindowId::VPXWINDOW_Playfield);
+         m_playfieldWnd = new VPX::Window(APP_NAME " Player"s, settings, VPXWindowId::VPXWINDOW_Playfield);
 
          const float pfRefreshRate = m_playfieldWnd->GetRefreshRate();
          m_maxFramerate = m_ptable->GetSettings().GetPlayer_MaxFramerate();

@@ -9,6 +9,7 @@ https://github.com/vpinball/vpinball. All their copyright notices are kept uncha
 (Claude by Anthropic, DeepSeek). Copyright (C) 2026 TheMelooh, GPL-3.0-or-later. See [LICENSING.md](LICENSING.md).
 
 ### Files written by TheMelooh
+- `src/core/AppName.h`
 - `.github/ISSUE_TEMPLATE/config.yml`
 - `AGENTS.md`
 - `ARCHITECTURE.md`
@@ -68,6 +69,7 @@ https://github.com/vpinball/vpinball. All their copyright notices are kept uncha
 - `tools/licenses/install_hook.sh`
 
 ### Visual Pinball X files changed by TheMelooh (GPL-3.0 section 5a)
+- `src/renderer/Window.cpp`
 - `.github/ISSUE_TEMPLATE/bug-report.md`
 - `.github/ISSUE_TEMPLATE/feature-request.md`
 - `CONTRIBUTING.md`

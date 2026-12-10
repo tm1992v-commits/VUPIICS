@@ -1,6 +1,8 @@
 // license:GPLv3+
+// Modified in 2026 by TheMelooh for VUPIICS; original file from Visual Pinball X (Randy Davis and the VPX team).
 
 #include "core/stdafx.h"
+#include "core/AppName.h"
 #include "Window.h"
 
 #include "core/VPApp.h"
@@ -284,7 +286,7 @@ Window::Window(const string& title, const Settings& settings, VPXWindowId window
    m_sdrWhitePoint = SDL_GetFloatProperty(props, SDL_PROP_WINDOW_SDR_WHITE_LEVEL_FLOAT, 1.0f);
    m_hdrHeadRoom = SDL_GetFloatProperty(props, SDL_PROP_WINDOW_HDR_HEADROOM_FLOAT, 1.0f);
 
-   if (auto icon = BaseTexture::CreateFromFile(g_app->m_fileLocator.GetAppPath(FileLocator::AppSubFolder::Assets, "vpinball.png")); icon)
+   if (auto icon = BaseTexture::CreateFromFile(g_app->m_fileLocator.GetAppPath(FileLocator::AppSubFolder::Assets, APP_ICON_FILE)); icon)
    {
       SDL_Surface* pSurface = icon->ToSDLSurface();
       if (pSurface)
@@ -581,11 +583,11 @@ void RenderOutput::SetMode(const Settings& settings, OutputMode mode)
       m_embeddedWindow = nullptr;
       if (m_mode == OM_WINDOW && m_window == nullptr)
       {
-         m_window = std::make_unique<Window>(m_windowId == VPXWindowId::VPXWINDOW_Playfield ? "Visual Pinball Player"s
-               : m_windowId == VPXWindowId::VPXWINDOW_Backglass                             ? "Visual Pinball Backglass"s
-               : m_windowId == VPXWindowId::VPXWINDOW_ScoreView                             ? "Visual Pinball Score View"s
-               : m_windowId == VPXWindowId::VPXWINDOW_Topper                                ? "Visual Pinball Topper"s
-                                                                                            : "Visual Pinball"s,
+         m_window = std::make_unique<Window>(m_windowId == VPXWindowId::VPXWINDOW_Playfield ? APP_NAME " Player"s
+               : m_windowId == VPXWindowId::VPXWINDOW_Backglass                             ? APP_NAME " Backglass"s
+               : m_windowId == VPXWindowId::VPXWINDOW_ScoreView                             ? APP_NAME " Score View"s
+               : m_windowId == VPXWindowId::VPXWINDOW_Topper                                ? APP_NAME " Topper"s
+                                                                                            : APP_NAME ""s,
             settings, m_windowId);
       }
       break;
