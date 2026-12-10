@@ -1,0 +1,167 @@
+# plugin CMake file to be included in main project CMakelists
+
+# --- PinMame plugin ---
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_C_STANDARD 99)
+
+set(BUILD_LIBS_DIR "${CMAKE_SOURCE_DIR}/third-party/build-libs/${PLATFORM}-${ARCH}")
+set(RUNTIME_LIBS_DIR "${CMAKE_SOURCE_DIR}/third-party/runtime-libs/${PLATFORM}-${ARCH}")
+
+set(PINMAME_PLUGIN_SOURCES
+   plugins/pinmame/common.cpp
+   plugins/pinmame/PinMAMEPlugin.cpp
+   plugins/pinmame/Controller.cpp
+   plugins/pinmame/ControllerSettings.cpp
+   plugins/pinmame/Game.cpp
+   plugins/pinmame/Games.cpp
+   plugins/pinmame/GameSettings.cpp
+   plugins/pinmame/Rom.cpp
+   plugins/pinmame/Roms.cpp
+   plugins/pinmame/Settings.cpp
+
+   plugins/plugins/ColorSpace.h
+   plugins/pinmame/common.h
+   plugins/pinmame/Controller.h
+   plugins/pinmame/ControllerSettings.h
+   plugins/pinmame/Game.h
+   plugins/pinmame/Games.h
+   plugins/pinmame/GameSettings.h
+   plugins/pinmame/Rom.h
+   plugins/pinmame/Roms.h
+   plugins/pinmame/Settings.h
+)
+
+if(BUILD_SHARED)
+   add_library(PinMAMEPlugin MODULE ${PINMAME_PLUGIN_SOURCES})
+
+   if(NOT (PLATFORM STREQUAL "windows" OR PLATFORM STREQUAL "windows-mingw"))
+      target_compile_definitions(PinMAMEPlugin PRIVATE
+         "__forceinline=__attribute__((always_inline)) inline"
+      )
+   endif()
+
+   target_include_directories(PinMAMEPlugin PUBLIC
+      ${CMAKE_SOURCE_DIR}/third-party/include
+      plugins
+      plugins/pinmame
+   )
+
+   if(PLATFORM STREQUAL "windows" OR PLATFORM STREQUAL "windows-mingw")
+      if(MSVC)
+         set_target_properties(PinMAMEPlugin PROPERTIES
+            MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>"
+         )
+         set(OPT_COMMON
+            /Ob2
+            /O2
+            /Oi
+            /fp:fast
+            /fp:except-
+            /Ot
+            /GF
+            /GS-
+            /Gy
+            /GR
+            /Oy
+            /GT
+            /GL
+            /w44005
+            /Zc:__cplusplus
+            /std:c++20
+            $<$<NOT:$<STREQUAL:${ARCH},x64>>:/arch:SSE2>
+         )
+         target_compile_options(PinMAMEPlugin PUBLIC
+            $<$<CONFIG:Release>:$<$<COMPILE_LANGUAGE:CXX>:${OPT_COMMON}>>
+            $<$<CONFIG:Release>:$<$<COMPILE_LANGUAGE:C>:${OPT_COMMON}>>
+         )
+         target_link_options(PinMAMEPlugin PUBLIC
+            $<$<CONFIG:Release>:/INCREMENTAL:NO>
+            $<$<CONFIG:Release>:/OPT:REF>
+            $<$<CONFIG:Release>:/OPT:ICF>
+            $<$<CONFIG:Release>:/LTCG>
+         )
+      endif()
+      target_link_directories(PinMAMEPlugin PUBLIC ${BUILD_LIBS_DIR} ${RUNTIME_LIBS_DIR})
+      set_target_properties(PinMAMEPlugin PROPERTIES
+         PREFIX ""
+         OUTPUT_NAME "$<IF:$<STREQUAL:${ARCH},x64>,plugin-pinmame64,plugin-pinmame>"
+      )
+      target_link_libraries(PinMAMEPlugin $<IF:$<STREQUAL:${ARCH},x64>,pinmame64,pinmame>)
+   else()
+      set_target_properties(PinMAMEPlugin PROPERTIES
+         PREFIX ""
+         OUTPUT_NAME "plugin-pinmame"
+      )
+      if(PLATFORM STREQUAL "macos")
+         set_target_properties(PinMAMEPlugin PROPERTIES
+            SUFFIX ".dylib"
+         )
+      endif()
+      target_link_directories(PinMAMEPlugin PUBLIC
+         ${RUNTIME_LIBS_DIR}
+      )
+      target_link_libraries(PinMAMEPlugin PUBLIC pinmame)
+   endif()
+
+   set_target_properties(PinMAMEPlugin PROPERTIES
+      LIBRARY_OUTPUT_DIRECTORY "${PLUGINS_DIR}/pinmame"
+   )
+
+   add_custom_command(TARGET PinMAMEPlugin POST_BUILD
+      COMMAND "${CMAKE_COMMAND}" -E copy "${CMAKE_SOURCE_DIR}/plugins/pinmame/plugin.cfg" "${PLUGINS_DIR}/pinmame/plugin.cfg"
+   )
+
+   # Ship the machine data fetched by the platform external scripts as a default data source
+   foreach(dataFolder memmaps gamedefs)
+      if(EXISTS "${CMAKE_SOURCE_DIR}/third-party/${dataFolder}")
+         add_custom_command(TARGET PinMAMEPlugin POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_SOURCE_DIR}/third-party/${dataFolder}" "${PLUGINS_DIR}/pinmame/${dataFolder}"
+         )
+      endif()
+   endforeach()
+
+   if(POST_BUILD_COPY_EXT_LIBS)
+      if(PLATFORM STREQUAL "windows")
+         if (ARCH STREQUAL "x64")
+            add_custom_command(TARGET PinMAMEPlugin POST_BUILD
+               COMMAND "${CMAKE_COMMAND}" -E copy "${RUNTIME_LIBS_DIR}/pinmame64.dll" "${PLUGINS_DIR}/pinmame/pinmame64.dll"
+            )
+         elseif (ARCH STREQUAL "x86")
+            add_custom_command(TARGET PinMAMEPlugin POST_BUILD
+               COMMAND "${CMAKE_COMMAND}" -E copy "${RUNTIME_LIBS_DIR}/pinmame.dll" "${PLUGINS_DIR}/pinmame/pinmame.dll"
+            )
+         endif()
+      elseif(PLATFORM STREQUAL "windows-mingw")
+         add_custom_command(TARGET PinMAMEPlugin POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" -E copy "${RUNTIME_LIBS_DIR}/pinmame64.dll" "${PLUGINS_DIR}/pinmame/pinmame64.dll"
+         )
+      elseif(PLATFORM STREQUAL "linux")
+         add_custom_command(TARGET PinMAMEPlugin POST_BUILD
+            COMMAND cp -a "${RUNTIME_LIBS_DIR}/libpinmame.so" "${PLUGINS_DIR}/pinmame/"
+            COMMAND cp -a "${RUNTIME_LIBS_DIR}/libpinmame.so.*" "${PLUGINS_DIR}/pinmame/"
+         )
+      endif()
+   endif()
+endif()
+
+if(BUILD_STATIC)
+   add_compile_options(-fPIC)
+
+   add_library(PinMAMEPlugin STATIC ${PINMAME_PLUGIN_SOURCES})
+
+   target_include_directories(PinMAMEPlugin PUBLIC
+      ${CMAKE_SOURCE_DIR}/third-party/include
+      plugins
+      plugins/pinmame
+   )
+
+   target_compile_definitions(PinMAMEPlugin PRIVATE
+      "__forceinline=__attribute__((always_inline)) inline"
+   )
+
+   set_target_properties(PinMAMEPlugin PROPERTIES
+      PREFIX ""
+      OUTPUT_NAME "plugin-pinmame"
+   )
+endif()

@@ -1,0 +1,37 @@
+.project
+.classpath
+.gradle
+.settings
+.idea
+.DS_Store
+.vscode
+local.properties
+build
+xcuserdata/
+fastlane/
+
+.github/workflows
+
+tmp
+
+external
+third-party/*
+
+# BGFX embedded shader headers and the shaderc tool are generated at build time
+# (see src/shaders/bgfx/shaders.cmake and make/CMakeLists_shaders.txt)
+src/shaders/bgfx_*.h
+src/shaders/bgfx/*.exe
+src/shaders/bgfx/*.dll
+
+tools/idl/parser/bin
+apps/ios/VPinball/Frameworks
+apps/android/app/src/main/assets
+apps/android/app/src/main/jniLibs
+
+# local Microsoft Visual Studio files
+VisualPinball.sln
+/*.vcxproj
+/*.vcxproj.filters
+/.build
+
+/.cache/

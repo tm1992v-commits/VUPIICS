@@ -1,0 +1,1175 @@
+// license:GPLv3+
+
+#include "core/stdafx.h"
+#include "hittarget.h"
+
+#include "core/VPApp.h"
+#include "math/matrix.h"
+#include "meshes/dropTargetT2Mesh.h"
+#include "meshes/dropTargetT3Mesh.h"
+#include "meshes/dropTargetT4Mesh.h"
+#include "meshes/hitTargetFatRectangleMesh.h"
+#include "meshes/hitTargetFatSquareMesh.h"
+#include "meshes/hitTargetRectangleMesh.h"
+#include "meshes/hitTargetRoundMesh.h"
+#include "meshes/hitTargetT1SlimMesh.h"
+#include "meshes/hitTargetT2SlimMesh.h"
+#include "parts/Collection.h"
+#include "physics/collideex.h"
+#include "physics/PhysicsEngine.h"
+#include "renderer/IndexBuffer.h"
+#include "renderer/Renderer.h"
+#include "renderer/Shader.h"
+#include "renderer/trace.h"
+#include "renderer/VertexBuffer.h"
+#include "utils/objloader.h"
+
+
+HitTarget::~HitTarget()
+{
+   assert(m_renderer == nullptr);
+}
+
+HitTarget *HitTarget::CopyForPlay() const
+{
+   STANDARD_EDITABLE_COPY_FOR_PLAY_IMPL(HitTarget)
+   dst->m_hitEvent = m_hitEvent;
+   return dst;
+}
+
+void HitTarget::SetMeshType(const TargetType type)
+{
+    if (type == DropTargetBeveled)
+    {
+        m_vertices = hitTargetT2Mesh;
+        m_indices = hitTargetT2Indices;
+        m_numIndices = hitTargetT2NumIndices;
+        m_numVertices = hitTargetT2Vertices;
+    }
+    else if (type == DropTargetSimple)
+    {
+        m_vertices = hitTargetT3Mesh;
+        m_indices = hitTargetT3Indices;
+        m_numIndices = hitTargetT3NumIndices;
+        m_numVertices = hitTargetT3Vertices;
+    }
+    else if (type == DropTargetFlatSimple)
+    {
+        m_vertices = hitTargetT4Mesh;
+        m_indices = hitTargetT4Indices;
+        m_numIndices = hitTargetT4NumIndices;
+        m_numVertices = hitTargetT4Vertices;
+    }
+    else if (type == HitTargetRound)
+    {
+        m_vertices = hitTargetRoundMesh;
+        m_indices = hitTargetRoundIndices;
+        m_numIndices = hitTargetRoundNumIndices;
+        m_numVertices = hitTargetRoundVertices;
+    }
+    else if (type == HitTargetRectangle)
+    {
+        m_vertices = hitTargetRectangleMesh;
+        m_indices = hitTargetRectangleIndices;
+        m_numIndices = hitTargetRectangleNumIndices;
+        m_numVertices = hitTargetRectangleVertices;
+    }
+    else if (type == HitFatTargetRectangle)
+    {
+        m_vertices = hitFatTargetRectangleMesh;
+        m_indices = hitFatTargetRectangleIndices;
+        m_numIndices = hitFatTargetRectangleNumIndices;
+        m_numVertices = hitFatTargetRectangleVertices;
+    }
+    else if (type == HitFatTargetSquare)
+    {
+        m_vertices = hitFatTargetSquareMesh;
+        m_indices = hitFatTargetSquareIndices;
+        m_numIndices = hitFatTargetSquareNumIndices;
+        m_numVertices = hitFatTargetSquareVertices;
+    }
+    else if (type == HitTargetSlim)
+    {
+        m_vertices = hitTargetT1SlimMesh;
+        m_indices = hitTargetT1SlimIndices;
+        m_numIndices = hitTargetT1SlimNumIndices;
+        m_numVertices = hitTargetT1SlimVertices;
+    }
+    else if (type == HitFatTargetSlim)
+    {
+        m_vertices = hitTargetT2SlimMesh;
+        m_indices = hitTargetT2SlimIndices;
+        m_numIndices = hitTargetT2SlimNumIndices;
+        m_numVertices = hitTargetT2SlimVertices;
+    }
+    else
+    {
+        // just in case if something went wrong with the target type
+        // set it to the standard simple drop target to prevent crashing
+        m_vertices = hitTargetT3Mesh;
+        m_indices = hitTargetT3Indices;
+        m_numIndices = hitTargetT3NumIndices;
+        m_numVertices = hitTargetT3Vertices;
+        m_d.m_targetType = DropTargetSimple;
+    }
+}
+
+HRESULT HitTarget::Init(const float x, const float y, const bool fromMouseClick, const bool forPlay)
+{
+   SetDefaults(fromMouseClick);
+   m_d.m_vPosition.x = x;
+   m_d.m_vPosition.y = y;
+   TransformVertices();
+   return S_OK;
+}
+
+#define LinkProp(field, prop) field = fromMouseClick ? g_settingsService.GetAppSettings().GetDefaultPropsHitTarget_##prop() : Settings::GetDefaultPropsHitTarget_##prop##_Default()
+void HitTarget::SetDefaults(const bool fromMouseClick)
+{
+   LinkProp(m_d.m_legacy, LegacyMode);
+   LinkProp(m_d.m_visible, Visible);
+   LinkProp(m_d.m_isDropped, IsDropped);
+   LinkProp(m_d.m_vSize.x, ScaleX);
+   LinkProp(m_d.m_vSize.y, ScaleY);
+   LinkProp(m_d.m_vSize.z, ScaleZ);
+   LinkProp(m_d.m_vPosition.z, Position_Z);
+   LinkProp(m_d.m_rotZ, Orientation);
+   LinkProp(m_d.m_szImage, Image);
+   LinkProp(m_d.m_hitEvent, HitEvent);
+   LinkProp(m_d.m_threshold, HitThreshold);
+   LinkProp(m_d.m_targetType, TargetType);
+   LinkProp(m_d.m_collidable, Collidable);
+   LinkProp(m_d.m_disableLightingTop, DisableLighting);
+   LinkProp(m_d.m_disableLightingBelow, DisableLightingBelow);
+   LinkProp(m_d.m_raiseDelay, RaiseDelay);
+   LinkProp(m_d.m_reflectionEnabled, ReflectionEnabled);
+   LinkProp(m_timerEnabled, TimerEnabled);
+   LinkProp(m_timerInterval, TimerInterval);
+   SetDefaultPhysics(fromMouseClick);
+}
+
+void HitTarget::SetDefaultPhysics(const bool fromMouseClick)
+{
+   LinkProp(m_d.m_elasticity, Elasticity);
+   LinkProp(m_d.m_elasticityFalloff, ElasticityFalloff);
+   LinkProp(m_d.m_friction, Friction);
+   LinkProp(m_d.m_scatter, Scatter);
+}
+#undef LinkProp
+
+void HitTarget::WriteRegDefaults()
+{
+#define LinkProp(field, prop) g_settingsService.GetAppSettings().SetDefaultPropsHitTarget_##prop(field, false)
+   LinkProp(m_d.m_legacy, LegacyMode);
+   LinkProp(m_d.m_visible, Visible);
+   LinkProp(m_d.m_isDropped, IsDropped);
+   LinkProp(m_d.m_vSize.x, ScaleX);
+   LinkProp(m_d.m_vSize.y, ScaleY);
+   LinkProp(m_d.m_vSize.z, ScaleZ);
+   LinkProp(m_d.m_vPosition.z, Position_Z);
+   LinkProp(m_d.m_rotZ, Orientation);
+   LinkProp(m_d.m_szImage, Image);
+   LinkProp(m_d.m_hitEvent, HitEvent);
+   LinkProp(m_d.m_threshold, HitThreshold);
+   LinkProp(m_d.m_targetType, TargetType);
+   LinkProp(m_d.m_collidable, Collidable);
+   LinkProp(m_d.m_disableLightingTop, DisableLighting);
+   LinkProp(m_d.m_disableLightingBelow, DisableLightingBelow);
+   LinkProp(m_d.m_raiseDelay, RaiseDelay);
+   LinkProp(m_d.m_elasticity, Elasticity);
+   LinkProp(m_d.m_elasticityFalloff, ElasticityFalloff);
+   LinkProp(m_d.m_friction, Friction);
+   LinkProp(m_d.m_scatter, Scatter);
+   LinkProp(m_d.m_reflectionEnabled, ReflectionEnabled);
+   LinkProp(m_timerEnabled, TimerEnabled);
+   LinkProp(m_timerInterval, TimerInterval);
+#undef LinkProp
+}
+
+// Ported at: VisualPinball.Engine/VPT/HitTarget/HitTargetHitGenerator.cs
+
+constexpr unsigned int num_dropTargetHitPlaneVertices = 16;
+static constexpr Vertex3Ds dropTargetHitPlaneVertices[num_dropTargetHitPlaneVertices] =
+{
+   Vertex3Ds(-0.300000f, 0.001737f, -0.160074f),
+   Vertex3Ds(-0.300000f, 0.001738f, 0.439926f),
+   Vertex3Ds(0.300000f, 0.001738f, 0.439926f),
+   Vertex3Ds(0.300000f, 0.001737f, -0.160074f),
+   Vertex3Ds(-0.500000f, 0.001738f, 0.439926f),
+   Vertex3Ds(-0.500000f, 0.001738f, 1.789926f),
+   Vertex3Ds(0.500000f, 0.001738f, 1.789926f),
+   Vertex3Ds(0.500000f, 0.001738f, 0.439926f),
+   Vertex3Ds(-0.535355f, 0.001738f, 0.454570f),
+   Vertex3Ds(-0.535355f, 0.001738f, 1.775281f),
+   Vertex3Ds(-0.550000f, 0.001738f, 0.489926f),
+   Vertex3Ds(-0.550000f, 0.001738f, 1.739926f),
+   Vertex3Ds(0.535355f, 0.001738f, 0.454570f),
+   Vertex3Ds(0.535355f, 0.001738f, 1.775281f),
+   Vertex3Ds(0.550000f, 0.001738f, 0.489926f),
+   Vertex3Ds(0.550000f, 0.001738f, 1.739926f)
+};
+
+constexpr unsigned int num_dropTargetHitPlaneIndices = 42;
+static constexpr WORD dropTargetHitPlaneIndices[num_dropTargetHitPlaneIndices] =
+{
+   0, 1, 2, 2, 3, 0, 1, 4, 5, 6, 7, 2, 5, 6, 1,
+   2, 1, 6, 4, 8, 9, 9, 5, 4, 8, 10, 11, 11, 9, 8,
+   6, 12, 7, 12, 6, 13, 12, 13, 14, 13, 15, 14
+};
+
+
+// Ported at: VisualPinball.Engine/VPT/HitTarget/HitTargetHitGenerator.cs
+
+void HitTarget::PhysicSetup(PhysicsEngine* physics, const bool isUI)
+{
+   m_hitEvent = false;
+
+   if (!isUI && GetReferenceSpace() != PartGroupData::SpaceReference::Playfield)
+      return;
+
+   TransformVertices();
+
+   // The UI quadtree is a single quadtree in the playfield space: UI colliders bake the part's reference space transform
+   const Matrix3D uiSpace = isUI ? m_ptable->GetSceneLayout().GetSpaceToPlayfieldTransform(GetReferenceSpace()).m_transform : Matrix3D::MatrixIdentity();
+
+   if (m_d.m_targetType == DropTargetBeveled || m_d.m_targetType == DropTargetFlatSimple || m_d.m_targetType == DropTargetSimple)
+   {
+      ankerl::unordered_dense::set<std::pair<unsigned, unsigned>> addedEdges;
+
+      const Matrix3D fullMatrix = Matrix3D::MatrixRotateZ(ANGTORAD(m_d.m_rotZ));
+
+      // add the normal drop target as collidable but without hit event
+      for (unsigned i = 0; i < m_numIndices; i += 3)
+      {
+         const unsigned int i0 = m_indices[i];
+         const unsigned int i1 = m_indices[i + 1];
+         const unsigned int i2 = m_indices[i + 2];
+
+         const Vertex3Ds rgv3D[3] = { // NB: HitTriangle wants CCW vertices, but for rendering we have them in CW order
+            uiSpace * Vertex3Ds(m_hitUIVertices[i0].x, m_hitUIVertices[i0].y, m_hitUIVertices[i0].z),
+            uiSpace * Vertex3Ds(m_hitUIVertices[i2].x, m_hitUIVertices[i2].y, m_hitUIVertices[i2].z), uiSpace * Vertex3Ds(m_hitUIVertices[i1].x, m_hitUIVertices[i1].y, m_hitUIVertices[i1].z)
+         };
+         HitTriangle *ht = new HitTriangle(this, rgv3D, physics->GetPhysicProfile());
+         if (ht->IsDegenerate())
+            delete ht;
+         else
+            SetupHitObject(physics, ht, m_d.m_legacy, isUI);
+
+         AddHitEdge(physics, addedEdges, i0, i1, rgv3D[0], rgv3D[2], m_d.m_legacy, isUI);
+         AddHitEdge(physics, addedEdges, i1, i2, rgv3D[2], rgv3D[1], m_d.m_legacy, isUI);
+         AddHitEdge(physics, addedEdges, i2, i0, rgv3D[1], rgv3D[0], m_d.m_legacy, isUI);
+      }
+
+      // add collision vertices
+      if (!isUI)
+         for (unsigned i = 0; i < m_numVertices; ++i)
+            SetupHitObject(physics, new HitPoint(this, m_hitUIVertices[i]), m_d.m_legacy, isUI);
+
+      if (!m_d.m_legacy)
+      {
+         Vertex3Ds rgv3D[num_dropTargetHitPlaneVertices];
+         float hitShapeOffset = 0.18f;
+         if (m_d.m_targetType == DropTargetBeveled)
+            hitShapeOffset = 0.25f;
+         if (m_d.m_targetType == DropTargetFlatSimple)
+            hitShapeOffset = 0.13f;
+
+         // now create a special hit shape with hit event enabled to prevent a hit event when hit from behind
+         for (unsigned i = 0; i < num_dropTargetHitPlaneVertices; i++)
+         {
+            Vertex3Ds vert(dropTargetHitPlaneVertices[i].x, dropTargetHitPlaneVertices[i].y + hitShapeOffset, dropTargetHitPlaneVertices[i].z);
+            vert.x *= m_d.m_vSize.x;
+            vert.y *= m_d.m_vSize.y;
+            vert.z *= m_d.m_vSize.z;
+            vert = fullMatrix * vert;
+
+            rgv3D[i] = uiSpace * Vertex3Ds(vert.x + m_d.m_vPosition.x, vert.y + m_d.m_vPosition.y, vert.z + m_d.m_vPosition.z);
+         }
+
+         for (unsigned int i = 0; i < num_dropTargetHitPlaneIndices; i += 3)
+         {
+            const unsigned int i0 = dropTargetHitPlaneIndices[i];
+            const unsigned int i1 = dropTargetHitPlaneIndices[i + 1];
+            const unsigned int i2 = dropTargetHitPlaneIndices[i + 2];
+
+            const Vertex3Ds rgv3D2[3] = { // NB: HitTriangle wants CCW vertices, but for rendering we have them in CW order
+               rgv3D[i0], rgv3D[i2], rgv3D[i1]
+            };
+            HitTriangle *ht = new HitTriangle(this, rgv3D2, physics->GetPhysicProfile());
+            if (ht->IsDegenerate())
+               delete ht;
+            else
+               SetupHitObject(physics, ht, true, isUI);
+
+            AddHitEdge(physics, addedEdges, i0, i1, rgv3D2[0], rgv3D2[2], true, isUI);
+            AddHitEdge(physics, addedEdges, i1, i2, rgv3D2[2], rgv3D2[1], true, isUI);
+            AddHitEdge(physics, addedEdges, i2, i0, rgv3D2[1], rgv3D2[0], true, isUI);
+         }
+
+         // add collision vertices
+         if (!isUI)
+            for (unsigned i = 0; i < num_dropTargetHitPlaneVertices; ++i)
+               SetupHitObject(physics, new HitPoint(this, rgv3D[i]), true, isUI);
+      }
+   }
+   else
+   {
+      ankerl::unordered_dense::set<std::pair<unsigned, unsigned>> addedEdges;
+      // add collision triangles and edges
+      for (unsigned i = 0; i < m_numIndices; i += 3)
+      {
+         const unsigned int i0 = m_indices[i];
+         const unsigned int i1 = m_indices[i + 1];
+         const unsigned int i2 = m_indices[i + 2];
+
+         const Vertex3Ds rgv3D[3] = { // NB: HitTriangle wants CCW vertices, but for rendering we have them in CW order
+            uiSpace * Vertex3Ds(m_hitUIVertices[i0].x, m_hitUIVertices[i0].y, m_hitUIVertices[i0].z),
+            uiSpace * Vertex3Ds(m_hitUIVertices[i2].x, m_hitUIVertices[i2].y, m_hitUIVertices[i2].z), uiSpace * Vertex3Ds(m_hitUIVertices[i1].x, m_hitUIVertices[i1].y, m_hitUIVertices[i1].z)
+         };
+         HitTriangle *ht = new HitTriangle(this, rgv3D, physics->GetPhysicProfile());
+         if (ht->IsDegenerate())
+            delete ht;
+         else
+            SetupHitObject(physics, ht, true, isUI);
+
+         AddHitEdge(physics, addedEdges, i0, i1, rgv3D[0], rgv3D[2], true, isUI);
+         AddHitEdge(physics, addedEdges, i1, i2, rgv3D[2], rgv3D[1], true, isUI);
+         AddHitEdge(physics, addedEdges, i2, i0, rgv3D[1], rgv3D[0], true, isUI);
+      }
+
+      // add collision vertices
+      if (!isUI)
+         for (unsigned i = 0; i < m_numVertices; ++i)
+            SetupHitObject(physics, new HitPoint(this, m_hitUIVertices[i]), true, isUI);
+   }
+}
+
+void HitTarget::PhysicRelease(PhysicsEngine* physics, const bool isUI)
+{
+   ReleaseHitObjects(isUI);
+   if (!isUI)
+      m_vhoCollidable.clear();
+}
+
+void HitTarget::AddHitEdge(PhysicsEngine* physics, ankerl::unordered_dense::set< std::pair<unsigned, unsigned> >& addedEdges, const unsigned i, const unsigned j, const Vertex3Ds &vi, const Vertex3Ds &vj, const bool setHitObject, const bool isUI)
+{
+   // create pair uniquely identifying the edge (i,j)
+   const std::pair<unsigned, unsigned> p(std::min(i, j), std::max(i, j));
+   if (!isUI && addedEdges.insert(p).second) // edge not yet added?
+      SetupHitObject(physics, new HitLine3D(this, vi, vj), setHitObject, isUI);
+}
+
+// Ported at: VisualPinball.Engine/Physics/HitObject.cs
+
+void HitTarget::SetupHitObject(PhysicsEngine* physics, HitObject *obj, const bool setHitObject, const bool isUI)
+{
+   const Material * const mat = m_ptable->GetMaterial(m_d.m_szPhysicsMaterial);
+   if (!m_d.m_overwritePhysics)
+   {
+      obj->m_elasticity = mat->m_fElasticity;
+      obj->m_elasticityFalloff = mat->m_fElasticityFalloff;
+      obj->SetFriction(mat->m_fFriction);
+      obj->m_scatter = ANGTORAD(mat->m_fScatterAngle);
+   }
+   else
+   {
+      obj->m_elasticity = m_d.m_elasticity;
+      obj->m_elasticityFalloff = m_d.m_elasticityFalloff;
+      obj->SetFriction(m_d.m_friction);
+      obj->m_scatter = ANGTORAD(m_d.m_scatter);
+   }
+   obj->m_threshold = m_d.m_threshold;
+   obj->m_enabled = isUI ? true : m_d.m_collidable;
+   obj->m_ObjType = eHitTarget;
+   obj->m_obj = (IFireEvents*)this;
+   obj->m_fe = setHitObject && m_d.m_hitEvent;
+
+   AddHitObject(physics, obj, isUI);
+
+   if (!isUI)
+      m_vhoCollidable.push_back(obj);	//remember hit components of primitive
+}
+
+//////////////////////////////
+// Calculation
+//////////////////////////////
+
+void HitTarget::GenerateMesh(vector<Vertex3D_NoTex2> &buf)
+{
+   SetMeshType(m_d.m_targetType);
+
+   const Matrix3D fullMatrix = Matrix3D::MatrixRotateZ(ANGTORAD(m_d.m_rotZ));
+
+   for (unsigned int i = 0; i < m_numVertices; i++)
+   {
+      Vertex3Ds vert(m_vertices[i].x, m_vertices[i].y, m_vertices[i].z);
+      vert.x *= m_d.m_vSize.x;
+      vert.y *= m_d.m_vSize.y;
+      vert.z *= m_d.m_vSize.z;
+      vert = fullMatrix * vert;
+
+      buf[i].x = vert.x + m_d.m_vPosition.x;
+      buf[i].y = vert.y + m_d.m_vPosition.y;
+      buf[i].z = vert.z + m_d.m_vPosition.z;
+
+      vert = Vertex3Ds(m_vertices[i].nx, m_vertices[i].ny, m_vertices[i].nz);
+      vert = fullMatrix.MultiplyVectorNoTranslate(vert);
+      buf[i].nx = vert.x;
+      buf[i].ny = vert.y;
+      buf[i].nz = vert.z;
+      buf[i].tu = m_vertices[i].tu;
+      buf[i].tv = m_vertices[i].tv;
+   }
+}
+
+// recalculate vertices for editor display or hit shapes
+void HitTarget::TransformVertices()
+{
+   SetMeshType(m_d.m_targetType);
+
+   m_hitUIVertices.resize(m_numVertices);
+   const Matrix3D fullMatrix = Matrix3D::MatrixRotateZ(ANGTORAD(m_d.m_rotZ));
+
+   for (unsigned i = 0; i < m_numVertices; i++)
+   {
+      Vertex3Ds vert(m_vertices[i].x, m_vertices[i].y, m_vertices[i].z);
+      vert.x *= m_d.m_vSize.x;
+      vert.y *= m_d.m_vSize.y;
+      vert.z *= m_d.m_vSize.z;
+      vert = fullMatrix * vert;
+
+      m_hitUIVertices[i].x = vert.x + m_d.m_vPosition.x;
+      m_hitUIVertices[i].y = vert.y + m_d.m_vPosition.y;
+      m_hitUIVertices[i].z = vert.z + m_d.m_vPosition.z;
+   }
+}
+
+void HitTarget::GetEditorWireframe(vector<Vertex2D> &edges) const
+{
+   edges.reserve(m_numIndices * 2);
+   for (unsigned i = 0; i < m_numIndices; i += 3)
+   {
+      const Vertex3Ds &A = m_hitUIVertices[m_indices[i]];
+      const Vertex3Ds &B = m_hitUIVertices[m_indices[i + 1]];
+      const Vertex3Ds &C = m_hitUIVertices[m_indices[i + 2]];
+      edges.emplace_back(A.x, A.y);
+      edges.emplace_back(B.x, B.y);
+      edges.emplace_back(B.x, B.y);
+      edges.emplace_back(C.x, C.y);
+      edges.emplace_back(C.x, C.y);
+      edges.emplace_back(A.x, A.y);
+   }
+}
+
+void HitTarget::ExportMesh(ObjLoader& loader)
+{
+   const string& name = m_name;
+
+   SetMeshType(m_d.m_targetType);
+
+   m_transformedVertices.resize(m_numVertices);
+
+   loader.WriteObjectName(name);
+
+   GenerateMesh(m_transformedVertices);
+
+   loader.WriteVertexInfo(m_transformedVertices.data(), m_numVertices);
+   const Material * const mat = m_ptable->GetMaterial(m_d.m_szMaterial);
+   loader.WriteMaterial(m_d.m_szMaterial, string(), mat);
+   loader.UseTexture(m_d.m_szMaterial);
+   loader.WriteFaceInfoList(m_indices, m_numIndices);
+   loader.UpdateFaceOffset(m_numVertices);
+}
+
+
+//////////////////////////////
+// Rendering
+//////////////////////////////
+
+#pragma region Rendering
+
+void HitTarget::RenderSetup(Renderer *renderer)
+{
+   assert(m_renderer == nullptr);
+   m_renderer = renderer;
+
+   SetMeshType(m_d.m_targetType);
+
+   // The drop/raise animation is applied through the object transform, so the vertex buffer holds the mesh in object space and is static
+   std::shared_ptr<VertexBuffer> vertexBuffer = std::make_shared<VertexBuffer>(m_renderer->m_renderDevice, m_numVertices, (float *)m_vertices);
+   std::shared_ptr<IndexBuffer> indexBuffer = std::make_shared<IndexBuffer>(m_renderer->m_renderDevice, m_numIndices, m_indices);
+   m_meshBuffer = std::make_shared<MeshBuffer>(GetName(), vertexBuffer, indexBuffer, true);
+
+   m_moveAnimationOffset = 0.0f;
+   if (m_d.m_targetType == DropTargetBeveled || m_d.m_targetType == DropTargetSimple || m_d.m_targetType == DropTargetFlatSimple)
+   {
+      if (m_d.m_isDropped)
+      {
+         m_moveDown = false;
+         m_moveAnimationOffset = -DROP_TARGET_LIMIT;
+      }
+   }
+}
+
+void HitTarget::RenderRelease()
+{
+   assert(m_renderer != nullptr);
+   m_meshBuffer = nullptr;
+   m_meshEdgeBuffer = nullptr;
+   m_renderer = nullptr;
+}
+
+// Ported at: VisualPinball.Unity/VisualPinball.Unity/VPT/HitTarget/HitTargetAnimationSystem.cs
+
+void HitTarget::UpdateAnimation(const float diff_time_msec)
+{
+    // Do not perform animation of invisible targets
+    // This is needed for backward compatibility since animation used to be part of rendering and would not be performed, therefore
+    // hidden drop targets would never actually drop, and old tables rely on this behavior.
+    if (!m_d.m_visible)
+       return;
+
+    if (m_hitEvent)
+    {
+        if (!m_d.m_isDropped)
+        {
+            m_moveDown = true;
+        }
+        m_moveAnimation = true;
+        m_hitEvent = false;
+    }
+    if (m_d.m_targetType == DropTargetBeveled || m_d.m_targetType == DropTargetSimple || m_d.m_targetType == DropTargetFlatSimple)
+    {
+        if (m_moveAnimation)
+        {
+            float step = m_d.m_dropSpeed;
+            constexpr float limit = DROP_TARGET_LIMIT;
+            if (m_moveDown)
+                step = -step;
+            else if ((g_pplayer->m_time_msec - m_timeStamp) < (unsigned int)m_d.m_raiseDelay)
+            {
+                step = 0.0f;
+            }
+            m_moveAnimationOffset += step*diff_time_msec;
+            if (m_moveDown)
+            {
+                if (m_moveAnimationOffset <= -limit)
+                {
+                    m_moveAnimationOffset = -limit;
+                    m_moveDown = false;
+                    m_d.m_isDropped = true;
+                    m_moveAnimation = false;
+                    m_timeStamp = 0;
+                    if (m_d.m_hitEvent)
+                        FireGroupEvent(DISPID_TargetEvents_Dropped);
+                }
+            }
+            else
+            {
+                if (m_moveAnimationOffset >= 0.0f)
+                {
+                    m_moveAnimationOffset = 0.0f;
+                    m_moveAnimation = false;
+                    m_d.m_isDropped = false;
+                    if (m_d.m_hitEvent)
+                        FireGroupEvent(DISPID_TargetEvents_Raised);
+                }
+            }
+            FireGroupEvent(DISPID_AnimateEvents_Animate);
+        }
+    }
+    else
+    {
+        if (m_moveAnimation)
+        {
+            float step = m_d.m_dropSpeed;
+            constexpr float limit = 13.0f;
+            if (!m_moveDown)
+                step = -step;
+            m_moveAnimationOffset += step*diff_time_msec;
+            if (m_moveDown)
+            {
+                if (m_moveAnimationOffset >= limit)
+                {
+                    m_moveAnimationOffset = limit;
+                    m_moveDown = false;
+                }
+            }
+            else
+            {
+                if (m_moveAnimationOffset <= 0.0f)
+                {
+                    m_moveAnimationOffset = 0.0f;
+                    m_moveAnimation = false;
+                }
+            }
+            FireGroupEvent(DISPID_AnimateEvents_Animate);
+        }
+    }
+}
+
+void HitTarget::Render(const unsigned int renderMask)
+{
+   assert(m_renderer != nullptr);
+   assert(!m_desktopBackdrop);
+   const bool isStaticOnly = renderMask & Renderer::STATIC_ONLY;
+   const bool isDynamicOnly = renderMask & Renderer::DYNAMIC_ONLY;
+   const bool isReflectionPass = renderMask & Renderer::REFLECTION_PASS;
+   const bool isUIPass = renderMask & Renderer::UI_EDGES || renderMask & Renderer::UI_FILL;
+   TRACE_FUNCTION();
+
+   if (isStaticOnly || !m_d.m_visible || (isReflectionPass && !m_d.m_reflectionEnabled))
+      return;
+
+   // Drop/raise animation offset is applied through the object transform
+   const bool isDropTarget = m_d.m_targetType == DropTargetBeveled || m_d.m_targetType == DropTargetSimple || m_d.m_targetType == DropTargetFlatSimple;
+   const Matrix3D targetMatrix = isDropTarget
+      ? Matrix3D::MatrixScale(m_d.m_vSize.x, m_d.m_vSize.y, m_d.m_vSize.z) * Matrix3D::MatrixRotateZ(ANGTORAD(m_d.m_rotZ))
+         * Matrix3D::MatrixTranslate(m_d.m_vPosition.x, m_d.m_vPosition.y, m_d.m_vPosition.z + m_moveAnimationOffset)
+      : (Matrix3D::MatrixScale(m_d.m_vSize.x, m_d.m_vSize.y, m_d.m_vSize.z) * Matrix3D::MatrixRotateX(ANGTORAD(m_moveAnimationOffset)) * Matrix3D::MatrixRotateZ(ANGTORAD(m_d.m_rotZ)))
+         * Matrix3D::MatrixTranslate(m_d.m_vPosition.x, m_d.m_vPosition.y, m_d.m_vPosition.z);
+
+   RenderMeshDesc body;
+   body.mesh = m_meshBuffer;
+   body.indexCount = m_numIndices;
+   body.sortCenter = m_d.m_vPosition;
+   body.depthBias = m_d.m_depthBias;
+   body.transform = &targetMatrix;
+   body.uiEdgeMesh = &m_meshEdgeBuffer;
+   body.edgeMode = UIEdgeMode::Outline;
+   body.edgeTriIndices = m_indices;
+   body.edgeTriCount = m_numIndices;
+   body.edgeTriIndices16 = true;
+   body.edgeVertices = m_vertices;
+
+   VisualMaterial material;
+   if (!isUIPass)
+   {
+      m_renderer->m_renderDevice->ResetRenderState();
+      m_renderer->m_renderDevice->m_basicShader->SetVector(ShaderUniform::fDisableLighting_top_below, m_d.m_disableLightingTop, m_d.m_disableLightingBelow, 0.f, 0.f);
+      Texture *const pin = m_ptable->GetImage(m_d.m_szImage);
+      material.material = m_ptable->GetMaterial(m_d.m_szMaterial);
+      material.image = pin;
+      material.hasTextureAlpha = pin != nullptr && !pin->IsOpaque();
+      body.transparent = material.material->m_bOpacityActive;
+   }
+   m_renderer->RenderMesh(renderMask, body, material);
+   if (!isUIPass)
+      m_renderer->m_renderDevice->m_basicShader->SetVector(ShaderUniform::fDisableLighting_top_below, 0.f, 0.f, 0.f, 0.f);
+}
+
+#pragma endregion
+
+//////////////////////////////
+// Positioning
+//////////////////////////////
+
+void HitTarget::Translate(const Vertex2D &offset)
+{
+   m_d.m_vPosition.x += offset.x;
+   m_d.m_vPosition.y += offset.y;
+
+   TransformVertices();
+}
+
+Vertex2D HitTarget::GetCenter() const
+{
+   return {m_d.m_vPosition.x, m_d.m_vPosition.y};
+}
+
+//////////////////////////////
+// Save and Load
+//////////////////////////////
+
+void HitTarget::Save(IObjectWriter& writer, const bool saveForUndo)
+{
+   writer.WriteVector4(FID(VPOS), vec4(m_d.m_vPosition.x, m_d.m_vPosition.y, m_d.m_vPosition.z, 0.f));
+   writer.WriteVector4(FID(VSIZ), vec4(m_d.m_vSize.x, m_d.m_vSize.y, m_d.m_vSize.z, 0.f));
+   writer.WriteFloat(FID(ROTZ), m_d.m_rotZ);
+   writer.WriteString(FID(IMAG), m_d.m_szImage);
+   writer.WriteInt(FID(TRTY), m_d.m_targetType);
+   writer.WriteWideString(FID(NAME), MakeWString(m_name));
+   writer.WriteString(FID(MATR), m_d.m_szMaterial);
+   writer.WriteBool(FID(TVIS), m_d.m_visible);
+   writer.WriteBool(FID(LEMO), m_d.m_legacy);
+   writer.WriteBool(FID(HTEV), m_d.m_hitEvent);
+   writer.WriteFloat(FID(THRS), m_d.m_threshold);
+   writer.WriteFloat(FID(ELAS), m_d.m_elasticity);
+   writer.WriteFloat(FID(ELFO), m_d.m_elasticityFalloff);
+   writer.WriteFloat(FID(RFCT), m_d.m_friction);
+   writer.WriteFloat(FID(RSCT), m_d.m_scatter);
+   writer.WriteBool(FID(CLDR), m_d.m_collidable);
+   writer.WriteFloat(FID(DILT), m_d.m_disableLightingTop);
+   writer.WriteFloat(FID(DILB), m_d.m_disableLightingBelow);
+   writer.WriteBool(FID(REEN), m_d.m_reflectionEnabled);
+   writer.WriteFloat(FID(PIDB), m_d.m_depthBias);
+   writer.WriteBool(FID(ISDR), m_d.m_isDropped);
+   writer.WriteFloat(FID(DRSP), m_d.m_dropSpeed);
+   writer.WriteBool(FID(TMON), m_timerEnabled);
+   writer.WriteInt(FID(TMIN), m_timerInterval);
+   writer.WriteInt(FID(RADE), m_d.m_raiseDelay);
+   writer.WriteString(FID(MAPH), m_d.m_szPhysicsMaterial);
+   writer.WriteBool(FID(OVPH), m_d.m_overwritePhysics);
+   SaveSharedEditableFields(writer);
+   writer.EndObject();
+}
+
+void HitTarget::Load(IObjectReader& reader)
+{
+   SetDefaults(false);
+   reader.AsObject(
+      [this](int tag, IObjectReader& reader)
+      {
+         switch (tag)
+         {
+         case FID(PIID): reader.AsInt(); break;
+         case FID(VPOS): m_d.m_vPosition = reader.AsVector4().xyz(); break;
+         case FID(VSIZ): m_d.m_vSize = reader.AsVector4().xyz(); break;
+         case FID(ROTZ): m_d.m_rotZ = reader.AsFloat(); break;
+         case FID(IMAG): m_d.m_szImage = reader.AsString(); break;
+         case FID(TRTY): m_d.m_targetType = static_cast<TargetType>(reader.AsInt()); break;
+         case FID(NAME): m_name = MakeString(reader.AsWideString()); break;
+         case FID(MATR): m_d.m_szMaterial = reader.AsString(); break;
+         case FID(TVIS): m_d.m_visible = reader.AsBool(); break;
+         case FID(LEMO): m_d.m_legacy = reader.AsBool(); break;
+         case FID(ISDR): m_d.m_isDropped = reader.AsBool(); break;
+         case FID(DRSP): m_d.m_dropSpeed = reader.AsFloat(); break;
+         case FID(REEN): m_d.m_reflectionEnabled = reader.AsBool(); break;
+         case FID(HTEV): m_d.m_hitEvent = reader.AsBool(); break;
+         case FID(THRS): m_d.m_threshold = reader.AsFloat(); break;
+         case FID(ELAS): m_d.m_elasticity = reader.AsFloat(); break;
+         case FID(ELFO): m_d.m_elasticityFalloff = reader.AsFloat(); break;
+         case FID(RFCT): m_d.m_friction = reader.AsFloat(); break;
+         case FID(RSCT): m_d.m_scatter = reader.AsFloat(); break;
+         case FID(CLDR): m_d.m_collidable = reader.AsBool(); break;
+         case FID(DILI):
+         {
+            int tmp;
+            tmp = reader.AsInt();
+            m_d.m_disableLightingTop = (tmp == 1) ? 1.f : dequantizeUnsigned<8>(tmp);
+            break;
+         } // Pre 10.8 compatible hacky loading!
+         case FID(DILT): m_d.m_disableLightingTop = reader.AsFloat(); break;
+         case FID(DILB): m_d.m_disableLightingBelow = reader.AsFloat(); break;
+         case FID(PIDB): m_d.m_depthBias = reader.AsFloat(); break;
+         case FID(TMON): m_timerEnabled = reader.AsBool(); break;
+         case FID(TMIN): m_timerInterval = reader.AsInt(); break;
+         case FID(RADE): m_d.m_raiseDelay = reader.AsInt(); break;
+         case FID(MAPH): m_d.m_szPhysicsMaterial = reader.AsString(); break;
+         case FID(OVPH): m_d.m_overwritePhysics = reader.AsBool(); break;
+         default: LoadSharedEditableField(tag, reader); break;
+         }
+         return true;
+      });
+   TransformVertices();
+}
+
+
+//////////////////////////////
+// Standard methods
+//////////////////////////////
+
+STDMETHODIMP HitTarget::get_Image(BSTR *pVal)
+{
+   *pVal = MakeWideBSTR(m_d.m_szImage);
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_Image(BSTR newVal)
+{
+   const string szImage = MakeString(newVal);
+   const Texture * const tex = m_ptable->GetImage(szImage);
+   if (tex && tex->IsHDR())
+   {
+       ShowError("Cannot use a HDR image (.exr/.hdr) here");
+       return E_FAIL;
+   }
+   m_d.m_szImage = szImage;
+
+   return S_OK;
+}
+
+
+float HitTarget::GetDepth(const Vertex3Ds& viewDir) const
+{
+   return m_d.m_depthBias + m_d.m_vPosition.Dot(viewDir);
+}
+
+STDMETHODIMP HitTarget::get_Material(BSTR *pVal)
+{
+   *pVal = MakeWideBSTR(m_d.m_szMaterial);
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_Material(BSTR newVal)
+{
+   m_d.m_szMaterial = MakeString(newVal);
+   return S_OK;
+}
+
+
+STDMETHODIMP HitTarget::get_Visible(VARIANT_BOOL *pVal)
+{
+   *pVal = FTOVB(m_d.m_visible);
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_Visible(VARIANT_BOOL newVal)
+{
+   m_d.m_visible = VBTOb(newVal);
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_X(float *pVal)
+{
+   *pVal = m_d.m_vPosition.x;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_X(float newVal)
+{
+   m_d.m_vPosition.x = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_Y(float *pVal)
+{
+   *pVal = m_d.m_vPosition.y;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_Y(float newVal)
+{
+   m_d.m_vPosition.y = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_Z(float *pVal)
+{
+   *pVal = m_d.m_vPosition.z;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_Z(float newVal)
+{
+   m_d.m_vPosition.z = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_ScaleX(float *pVal)
+{
+   *pVal = m_d.m_vSize.x;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_ScaleX(float newVal)
+{
+   m_d.m_vSize.x = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_ScaleY(float *pVal)
+{
+   *pVal = m_d.m_vSize.y;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_ScaleY(float newVal)
+{
+   m_d.m_vSize.y = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_ScaleZ(float *pVal)
+{
+   *pVal = m_d.m_vSize.z;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_ScaleZ(float newVal)
+{
+   m_d.m_vSize.z = newVal;
+   return S_OK;
+}
+
+
+STDMETHODIMP HitTarget::get_Orientation(float *pVal)
+{
+   *pVal = m_d.m_rotZ;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_Orientation(float newVal)
+{
+   m_d.m_rotZ = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_HasHitEvent(VARIANT_BOOL *pVal)
+{
+   *pVal = FTOVB(m_d.m_hitEvent);
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_HasHitEvent(VARIANT_BOOL newVal)
+{
+   m_d.m_hitEvent = VBTOb(newVal);
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_Threshold(float *pVal)
+{
+   *pVal = m_d.m_threshold;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_Threshold(float newVal)
+{
+   m_d.m_threshold = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_Elasticity(float *pVal)
+{
+   *pVal = m_d.m_elasticity;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_Elasticity(float newVal)
+{
+   m_d.m_elasticity = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_ElasticityFalloff(float *pVal)
+{
+   *pVal = m_d.m_elasticityFalloff;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_ElasticityFalloff(float newVal)
+{
+   m_d.m_elasticityFalloff = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_Friction(float *pVal)
+{
+   *pVal = m_d.m_friction;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_Friction(float newVal)
+{
+   m_d.m_friction = max(newVal, 0.f); // Friction can not be negative, but may exceed 1
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_Scatter(float *pVal)
+{
+   *pVal = m_d.m_scatter;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_Scatter(float newVal)
+{
+   m_d.m_scatter = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_Collidable(VARIANT_BOOL *pVal)
+{
+   *pVal = FTOVB(m_d.m_collidable);
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_Collidable(VARIANT_BOOL newVal)
+{
+   const bool val = VBTOb(newVal);
+   if (m_d.m_collidable != val)
+   {
+      m_d.m_collidable = val;
+      for (auto collidable : m_vhoCollidable)
+         collidable->m_enabled = val;
+   }
+
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_DisableLighting(VARIANT_BOOL *pVal)
+{
+   *pVal = FTOVB(m_d.m_disableLightingTop != 0.f);
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_DisableLighting(VARIANT_BOOL newVal)
+{
+   m_d.m_disableLightingTop = VBTOb(newVal) ? 1.f : 0.f;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_BlendDisableLighting(float *pVal)
+{
+   *pVal = m_d.m_disableLightingTop;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_BlendDisableLighting(float newVal)
+{
+   m_d.m_disableLightingTop = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_BlendDisableLightingFromBelow(float *pVal)
+{
+   *pVal = m_d.m_disableLightingBelow;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_BlendDisableLightingFromBelow(float newVal)
+{
+   m_d.m_disableLightingBelow = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_ReflectionEnabled(VARIANT_BOOL *pVal)
+{
+   *pVal = FTOVB(m_d.m_reflectionEnabled);
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_ReflectionEnabled(VARIANT_BOOL newVal)
+{
+   m_d.m_reflectionEnabled = VBTOb(newVal);
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_DepthBias(float *pVal)
+{
+   *pVal = m_d.m_depthBias;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_DepthBias(float newVal)
+{
+   m_d.m_depthBias = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_DropSpeed(float *pVal)
+{
+   *pVal = m_d.m_dropSpeed;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_DropSpeed(float newVal)
+{
+   m_d.m_dropSpeed = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_CurrentAnimOffset(float *pVal)
+{
+   *pVal = m_moveAnimationOffset;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_IsDropped(VARIANT_BOOL *pVal)
+{
+   *pVal = (VARIANT_BOOL)(m_d.m_isDropped); //don't use FTOVB here because it converts a TRUE to -1 instead to 1
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_IsDropped(VARIANT_BOOL newVal)
+{
+   const bool val = (newVal != 0);
+   if (m_d.m_isDropped != val)
+   {
+      PLOGD << GetName() << " set IsDropped to " << val;
+      m_d.m_isDropped = val;
+      if (g_pplayer)
+      {
+         m_moveAnimation = true;
+         if (val)
+         {
+            m_moveAnimationOffset = 0.0f;
+            m_moveDown = true;
+         }
+         else
+         {
+            m_moveAnimationOffset = -DROP_TARGET_LIMIT;
+            m_moveDown = false;
+            m_timeStamp = g_pplayer->m_time_msec;
+         }
+      }
+   }
+
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_LegacyMode(VARIANT_BOOL *pVal)
+{
+   *pVal = FTOVB(m_d.m_legacy);
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_LegacyMode(VARIANT_BOOL newVal)
+{
+   m_d.m_legacy = VBTOb(newVal);
+   return S_OK;
+}
+
+
+STDMETHODIMP HitTarget::get_DrawStyle(TargetType *pVal)
+{
+   *pVal = m_d.m_targetType;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_DrawStyle(TargetType newVal)
+{
+   m_d.m_targetType = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_PhysicsMaterial(BSTR *pVal)
+{
+   *pVal = MakeWideBSTR(m_d.m_szPhysicsMaterial);
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_PhysicsMaterial(BSTR newVal)
+{
+   m_d.m_szPhysicsMaterial = MakeString(newVal);
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_OverwritePhysics(VARIANT_BOOL *pVal)
+{
+   *pVal = FTOVB(m_d.m_overwritePhysics);
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_OverwritePhysics(VARIANT_BOOL newVal)
+{
+   m_d.m_overwritePhysics = VBTOb(newVal);
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_HitThreshold(float *pVal)
+{
+   *pVal = m_currentHitThreshold;
+   return S_OK;
+}
+
+STDMETHODIMP HitTarget::get_RaiseDelay(LONG *pVal)
+{
+    *pVal = m_d.m_raiseDelay;
+    return S_OK;
+}
+
+STDMETHODIMP HitTarget::put_RaiseDelay(LONG newVal)
+{
+    m_d.m_raiseDelay = newVal;
+    return S_OK;
+}

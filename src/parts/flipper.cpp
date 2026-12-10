@@ -1,0 +1,1231 @@
+// license:GPLv3+
+
+#include "core/stdafx.h"
+#include "flipper.h"
+
+#include "core/VPApp.h"
+#include "math/matrix.h"
+#include "meshes/flipperBase.h"
+#include "parts/Collection.h"
+#include "physics/collideex.h"
+#include "physics/PhysicsEngine.h"
+#include "renderer/IndexBuffer.h"
+#include "renderer/Renderer.h"
+#include "renderer/Shader.h"
+#include "renderer/trace.h"
+#include "renderer/VertexBuffer.h"
+#include "utils/objloader.h"
+
+static constexpr float vertsTipBottomf[13 * 3] =
+{
+   -0.101425f, 0.786319f, 0.003753f,
+   -0.097969f, 0.812569f, 0.003753f,
+   -0.087837f, 0.837031f, 0.003753f,
+   -0.071718f, 0.858037f, 0.003753f,
+   -0.050713f, 0.874155f, 0.003753f,
+   -0.026251f, 0.884288f, 0.003753f,
+   -0.000000f, 0.887744f, 0.003753f,
+   0.026251f, 0.884288f, 0.003753f,
+   0.050713f, 0.874155f, 0.003753f,
+   0.071718f, 0.858037f, 0.003753f,
+   0.087837f, 0.837031f, 0.003753f,
+   0.097969f, 0.812569f, 0.003753f,
+   0.101425f, 0.786319f, 0.003753f
+};
+
+static const Vertex3Ds* const vertsTipBottom = (const Vertex3Ds*)vertsTipBottomf;
+
+static constexpr float vertsTipTopf[13 * 3] =
+{
+   -0.101425f, 0.786319f, 1.004253f,
+   -0.097969f, 0.812569f, 1.004253f,
+   -0.087837f, 0.837031f, 1.004253f,
+   -0.071718f, 0.858037f, 1.004253f,
+   -0.050713f, 0.874155f, 1.004253f,
+   -0.026251f, 0.884288f, 1.004253f,
+   -0.000000f, 0.887744f, 1.004253f,
+   0.026251f, 0.884288f, 1.004253f,
+   0.050713f, 0.874155f, 1.004253f,
+   0.071718f, 0.858037f, 1.004253f,
+   0.087837f, 0.837031f, 1.004253f,
+   0.097969f, 0.812569f, 1.004253f,
+   0.101425f, 0.786319f, 1.004253f
+};
+
+static const Vertex3Ds* const vertsTipTop = (const Vertex3Ds*)vertsTipTopf;
+
+static constexpr float vertsBaseBottomf[13 * 3] =
+{
+   -0.100762f, -0.000000f, 0.003753f,
+   -0.097329f, -0.026079f, 0.003753f,
+   -0.087263f, -0.050381f, 0.003753f,
+   -0.071250f, -0.071250f, 0.003753f,
+   -0.050381f, -0.087263f, 0.003753f,
+   -0.026079f, -0.097329f, 0.003753f,
+   -0.000000f, -0.100762f, 0.003753f,
+   0.026079f, -0.097329f, 0.003753f,
+   0.050381f, -0.087263f, 0.003753f,
+   0.071250f, -0.071250f, 0.003753f,
+   0.087263f, -0.050381f, 0.003753f,
+   0.097329f, -0.026079f, 0.003753f,
+   0.100762f, -0.000000f, 0.003753f
+};
+
+static const Vertex3Ds* const vertsBaseBottom = (const Vertex3Ds*)vertsBaseBottomf;
+
+static constexpr float vertsBaseTopf[13 * 3] =
+{
+   -0.100762f, 0.000000f, 1.004253f,
+   -0.097329f, -0.026079f, 1.004253f,
+   -0.087263f, -0.050381f, 1.004253f,
+   -0.071250f, -0.071250f, 1.004253f,
+   -0.050381f, -0.087263f, 1.004253f,
+   -0.026079f, -0.097329f, 1.004253f,
+   -0.000000f, -0.100762f, 1.004253f,
+   0.026079f, -0.097329f, 1.004253f,
+   0.050381f, -0.087263f, 1.004253f,
+   0.071250f, -0.071250f, 1.004253f,
+   0.087263f, -0.050381f, 1.004253f,
+   0.097329f, -0.026079f, 1.004253f,
+   0.100762f, -0.000000f, 1.004253f
+};
+
+static const Vertex3Ds* const vertsBaseTop = (const Vertex3Ds*)vertsBaseTopf;
+
+Flipper::~Flipper()
+{
+   assert(m_phitflipper == nullptr);
+}
+
+Flipper *Flipper::CopyForPlay() const
+{
+   STANDARD_EDITABLE_COPY_FOR_PLAY_IMPL(Flipper)
+   return dst;
+}
+
+HRESULT Flipper::Init(const float x, const float y, const bool fromMouseClick, const bool forPlay)
+{
+   assert(m_phitflipper == nullptr);
+   SetDefaults(fromMouseClick);
+   m_d.m_Center.x = x;
+   m_d.m_Center.y = y;
+   return S_OK;
+}
+
+#define LinkProp(field, prop) field = fromMouseClick ? g_settingsService.GetAppSettings().GetDefaultPropsFlipper_##prop() : Settings::GetDefaultPropsFlipper_##prop##_Default()
+void Flipper::SetDefaults(const bool fromMouseClick)
+{
+   LinkProp(m_d.m_StartAngle, StartAngle);
+   LinkProp(m_d.m_EndAngle, EndAngle);
+   LinkProp(m_d.m_BaseRadius, BaseRadius);
+   LinkProp(m_d.m_EndRadius, EndRadius);
+   LinkProp(m_d.m_FlipperRadiusMin, MaxDifLength);
+   LinkProp(m_d.m_FlipperRadiusMax, Length);
+   LinkProp(m_d.m_color, Color);
+   LinkProp(m_d.m_rubbercolor, RubberColor);
+   LinkProp(m_d.m_szSurface, Surface);
+   LinkProp(m_d.m_height, Height);
+   LinkProp(m_d.m_rubberthickness, RubberThickness);
+   LinkProp(m_d.m_rubberheight, RubberHeight);
+   LinkProp(m_d.m_rubberwidth, RubberWidth);
+   LinkProp(m_d.m_visible, Visible);
+   LinkProp(m_d.m_enabled, Enabled);
+   LinkProp(m_d.m_reflectionEnabled, ReflectionEnabled);
+   LinkProp(m_timerEnabled, TimerEnabled);
+   LinkProp(m_timerInterval, TimerInterval);
+   SetDefaultPhysics(fromMouseClick);
+   m_d.m_FlipperRadius = m_d.m_FlipperRadiusMax;
+}
+
+void Flipper::SetDefaultPhysics(const bool fromMouseClick)
+{
+   LinkProp(m_d.m_scatter, Scatter);
+   LinkProp(m_d.m_strength, Strength);
+   LinkProp(m_d.m_torqueDamping, EOSTorque);
+   LinkProp(m_d.m_torqueDampingAngle, EOSTorqueAngle);
+   LinkProp(m_d.m_return, ReturnStrength);
+   LinkProp(m_d.m_mass, Mass);
+   LinkProp(m_d.m_elasticity, Elasticity);
+   LinkProp(m_d.m_elasticityFalloff, ElasticityFalloff);
+   LinkProp(m_d.m_friction, Friction);
+   LinkProp(m_d.m_rampUp, RampUp);
+   m_d.m_OverridePhysics = 0;
+   //m_d.m_angleEOS = 0;
+}
+#undef LinkProp
+
+void Flipper::WriteRegDefaults()
+{
+#define LinkProp(field, prop) g_settingsService.GetAppSettings().SetDefaultPropsFlipper_##prop(field, false)
+   LinkProp(m_d.m_scatter, Scatter);
+   LinkProp(m_d.m_strength, Strength);
+   LinkProp(m_d.m_torqueDamping, EOSTorque);
+   LinkProp(m_d.m_torqueDampingAngle, EOSTorqueAngle);
+   LinkProp(m_d.m_return, ReturnStrength);
+   LinkProp(m_d.m_mass, Mass);
+   LinkProp(m_d.m_elasticity, Elasticity);
+   LinkProp(m_d.m_elasticityFalloff, ElasticityFalloff);
+   LinkProp(m_d.m_friction, Friction);
+   LinkProp(m_d.m_rampUp, RampUp);
+   LinkProp(m_d.m_StartAngle, StartAngle);
+   LinkProp(m_d.m_EndAngle, EndAngle);
+   LinkProp(m_d.m_BaseRadius, BaseRadius);
+   LinkProp(m_d.m_EndRadius, EndRadius);
+   LinkProp(m_d.m_FlipperRadiusMin, MaxDifLength);
+   LinkProp(m_d.m_FlipperRadiusMax, Length);
+   LinkProp(m_d.m_color, Color);
+   LinkProp(m_d.m_rubbercolor, RubberColor);
+   LinkProp(m_d.m_szSurface, Surface);
+   LinkProp(m_d.m_height, Height);
+   LinkProp(m_d.m_rubberthickness, RubberThickness);
+   LinkProp(m_d.m_rubberheight, RubberHeight);
+   LinkProp(m_d.m_rubberwidth, RubberWidth);
+   LinkProp(m_d.m_visible, Visible);
+   LinkProp(m_d.m_enabled, Enabled);
+   LinkProp(m_d.m_reflectionEnabled, ReflectionEnabled);
+   LinkProp(m_timerEnabled, TimerEnabled);
+   LinkProp(m_timerInterval, TimerInterval);
+#undef LinkProp
+}
+
+
+#pragma region Physics
+
+void Flipper::UpdatePhysicsSettings()
+{
+   if (m_d.m_OverridePhysics || (m_ptable->m_overridePhysicsFlipper && m_ptable->m_overridePhysics))
+   {
+      const int idx = m_d.m_OverridePhysics ? (m_d.m_OverridePhysics-1) : (m_ptable->m_overridePhysics-1);
+
+      m_d.m_OverrideMass = g_settingsService.GetAppSettings().GetPlayer_FlipperPhysicsMass(idx);
+      if (m_d.m_OverrideMass < 0.0f)
+         m_d.m_OverrideMass = m_d.m_mass;
+
+      m_d.m_OverrideStrength = g_settingsService.GetAppSettings().GetPlayer_FlipperPhysicsStrength(idx);
+      if (m_d.m_OverrideStrength < 0.0f)
+         m_d.m_OverrideStrength = m_d.m_strength;
+
+      m_d.m_OverrideElasticity = g_settingsService.GetAppSettings().GetPlayer_FlipperPhysicsElasticity(idx);
+      if (m_d.m_OverrideElasticity < 0.0f)
+         m_d.m_OverrideElasticity = m_d.m_elasticity;
+
+      m_d.m_OverrideScatterAngle = g_settingsService.GetAppSettings().GetPlayer_FlipperPhysicsScatter(idx);
+      if (m_d.m_OverrideScatterAngle < 0.0f)
+         m_d.m_OverrideScatterAngle = m_d.m_scatter;
+
+      m_d.m_OverrideReturnStrength = g_settingsService.GetAppSettings().GetPlayer_FlipperPhysicsReturnStrength(idx);
+      if (m_d.m_OverrideReturnStrength < 0.0f)
+         m_d.m_OverrideReturnStrength = m_d.m_return;
+
+      m_d.m_OverrideElasticityFalloff = g_settingsService.GetAppSettings().GetPlayer_FlipperPhysicsElasticityFalloff(idx);
+      if (m_d.m_OverrideElasticityFalloff < 0.0f)
+         m_d.m_OverrideElasticityFalloff = m_d.m_elasticityFalloff;
+
+      m_d.m_OverrideFriction = g_settingsService.GetAppSettings().GetPlayer_FlipperPhysicsFriction(idx);
+      if (m_d.m_OverrideFriction < 0.0f)
+         m_d.m_OverrideFriction = m_d.m_friction;
+
+      m_d.m_OverrideCoilRampUp = g_settingsService.GetAppSettings().GetPlayer_FlipperPhysicsCoilRampUp(idx);
+      if (m_d.m_OverrideCoilRampUp < 0.0f)
+         m_d.m_OverrideCoilRampUp = m_d.m_rampUp;
+
+      m_d.m_OverrideTorqueDamping = g_settingsService.GetAppSettings().GetPlayer_FlipperPhysicsEOSTorque(idx);
+      if (m_d.m_OverrideTorqueDamping < 0.0f)
+         m_d.m_OverrideTorqueDamping = m_d.m_torqueDamping;
+
+      m_d.m_OverrideTorqueDampingAngle = g_settingsService.GetAppSettings().GetPlayer_FlipperPhysicsEOSTorqueAngle(idx);
+      if (m_d.m_OverrideTorqueDampingAngle < 0.0f)
+         m_d.m_OverrideTorqueDampingAngle = m_d.m_torqueDampingAngle;
+   }
+}
+
+void Flipper::PhysicSetup(PhysicsEngine* physics, const bool isUI)
+{
+   if (!isUI && GetReferenceSpace() != PartGroupData::SpaceReference::Playfield)
+      return;
+
+   UpdatePhysicsSettings();
+   const float height = m_ptable->GetSurfaceHeight(m_d.m_szSurface, m_d.m_Center.x, m_d.m_Center.y);
+   if (m_d.m_FlipperRadiusMin > 0.f && m_d.m_FlipperRadiusMax > m_d.m_FlipperRadiusMin)
+   {
+      m_d.m_FlipperRadius = m_d.m_FlipperRadiusMax - (m_d.m_FlipperRadiusMax - m_d.m_FlipperRadiusMin) * m_ptable->m_globalDifficulty;
+      m_d.m_FlipperRadius = max(m_d.m_FlipperRadius, m_d.m_BaseRadius - m_d.m_EndRadius + 0.05f);
+   }
+   else
+      m_d.m_FlipperRadius = m_d.m_FlipperRadiusMax;
+   const float baseRadius = max(m_d.m_BaseRadius, 0.01f);
+   const float endRadius = max(m_d.m_EndRadius, 0.01f);
+   // one circle inside the other has no tangent faces (NaN normals/inertia): lengthen just enough (i.e. for broken tables only)
+   if (fabsf(baseRadius - endRadius) >= m_d.m_FlipperRadius)
+      m_d.m_FlipperRadius = fabsf(baseRadius - endRadius) + 0.05f;
+   // The UI quadtree is a single quadtree in the playfield space: UI colliders bake the part's reference space transform
+   const Matrix3D uiSpace = isUI ? m_ptable->GetSceneLayout().GetSpaceToPlayfieldTransform(GetReferenceSpace()).m_transform : Matrix3D::MatrixIdentity();
+   const Vertex3Ds c0 = uiSpace * Vertex3Ds(m_d.m_Center.x, m_d.m_Center.y, height);
+   const Vertex3Ds c1 = uiSpace * Vertex3Ds(m_d.m_Center.x, m_d.m_Center.y, height + m_d.m_height);
+   HitFlipper *const phf = new HitFlipper(
+      Vertex2D(c0.x, c0.y), baseRadius, endRadius, max(m_d.m_FlipperRadius, 0.01f), ANGTORAD(m_d.m_StartAngle), ANGTORAD(m_d.m_EndAngle), c0.z, c1.z, this, physics->GetPhysicProfile());
+   phf->m_flipperMover.m_enabled = m_d.m_enabled;
+   AddHitObject(physics, phf, isUI);
+   if (!isUI)
+      m_phitflipper = phf;
+}
+
+void Flipper::PhysicRelease(PhysicsEngine* physics, const bool isUI)
+{
+   ReleaseHitObjects(isUI);
+   if (!isUI)
+      m_phitflipper = nullptr;
+}
+
+#pragma endregion
+
+
+void Flipper::GetVertices(const float basex, const float basey, const float angle, const float baseradius, const float endradius, Vertex2D &vEndCenter, Vertex2D (&rgvTangents)[4]) const
+{
+   const float fradius = m_d.m_FlipperRadius;
+   const float fa = asinf((baseradius - endradius) / fradius); //face to centerline angle (center to center)
+
+   const float faceNormOffset = (float)(M_PI / 2.0) - fa; //angle of normal when flipper center line at angle zero	
+
+   const float endx = basex + fradius*sinf(angle); //place end radius center
+   vEndCenter.x = endx;
+   const float endy = basey - fradius*cosf(angle);
+   vEndCenter.y = endy;
+
+   const float faceNormx1 =  sinf(angle - faceNormOffset); // normals to new face positions
+   const float faceNormy1 = -cosf(angle - faceNormOffset);
+   const float faceNormx2 =  sinf(angle + faceNormOffset); // both faces
+   const float faceNormy2 = -cosf(angle + faceNormOffset);
+
+   rgvTangents[0].x = basex + baseradius*faceNormx1;	// endpoints of faces
+   rgvTangents[0].y = basey + baseradius*faceNormy1;
+
+   rgvTangents[1].x = endx + endradius*faceNormx1;
+   rgvTangents[1].y = endy + endradius*faceNormy1;
+
+   rgvTangents[3].x = basex + baseradius*faceNormx2;
+   rgvTangents[3].y = basey + baseradius*faceNormy2;
+
+   rgvTangents[2].x = endx + endradius*faceNormx2;
+   rgvTangents[2].y = endy + endradius*faceNormy2;
+}
+
+void Flipper::Translate(const Vertex2D &offset)
+{
+   m_d.m_Center.x += offset.x;
+   m_d.m_Center.y += offset.y;
+}
+
+Vertex2D Flipper::GetCenter() const
+{
+   return m_d.m_Center;
+}
+
+STDMETHODIMP Flipper::InterfaceSupportsErrorInfo(REFIID riid)
+{
+   static const IID* arr[] =
+   {
+      &IID_IFlipper,
+   };
+
+   for (size_t i = 0; i < std::size(arr); i++)
+      if (InlineIsEqualGUID(*arr[i], riid))
+         return S_OK;
+
+   return S_FALSE;
+}
+
+STDMETHODIMP Flipper::RotateToEnd() // power stroke to hit ball, key/button down/pressed
+{
+   m_lastRotateTime = usec();
+
+   if (m_phitflipper)
+   {
+      m_phitflipper->m_flipperMover.m_enableRotateEvent = 1;
+      if (!m_phitflipper->m_flipperMover.m_solState)
+      {
+         g_pplayer->m_pininput.PlayFlipperButtonRumble(); // The solenoid energizes: this is what a player feels in the cabinet, not the button
+         g_pplayer->m_pininput.OnFlipperRotateToEnd(m_name);
+      }
+      m_phitflipper->m_flipperMover.SetSolenoidState(true);
+   }
+
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::RotateToStart() // return to park, key/button up/released
+{
+   if (m_phitflipper)
+   {
+      m_phitflipper->m_flipperMover.m_enableRotateEvent = -1;
+      m_phitflipper->m_flipperMover.SetSolenoidState(false);
+   }
+
+   return S_OK;
+}
+
+void Flipper::ExportMesh(ObjLoader& loader)
+{
+   const string& name = m_name;
+
+   Matrix3D matTrafo = Matrix3D::MatrixIdentity();
+   matTrafo._41 = m_d.m_Center.x;
+   matTrafo._42 = m_d.m_Center.y;
+   matTrafo = Matrix3D::MatrixRotateZ(ANGTORAD(m_d.m_StartAngle)) * matTrafo;
+
+   Vertex3D_NoTex2 flipper[flipperBaseVertices*2];
+   GenerateBaseMesh(flipper);
+
+   {
+   Vertex3D_NoTex2 *const buf = flipper;
+   for (unsigned int i = 0; i < flipperBaseVertices; i++)
+   {
+      Vertex3Ds vert = matTrafo * Vertex3Ds{buf[i].x, buf[i].y, buf[i].z};
+      buf[i].x = vert.x;
+      buf[i].y = vert.y;
+      buf[i].z = vert.z;
+
+      vert = Vertex3Ds(buf[i].nx, buf[i].ny, buf[i].nz);
+      vert = matTrafo.MultiplyVectorNoTranslate(vert);
+      buf[i].nx = vert.x;
+      buf[i].ny = vert.y;
+      buf[i].nz = vert.z;
+   }
+   }
+
+   string subObjName = name + "Base";
+   loader.WriteObjectName(subObjName);
+   loader.WriteVertexInfo(flipper, flipperBaseVertices);
+   const Material * mat = m_ptable->GetMaterial(m_d.m_szMaterial);
+   loader.WriteMaterial(m_d.m_szMaterial, string(), mat);
+   loader.UseTexture(m_d.m_szMaterial);
+   loader.WriteFaceInfoList(flipperBaseIndices, flipperBaseNumIndices);
+   loader.UpdateFaceOffset(flipperBaseVertices);
+   if (m_d.m_rubberthickness > 0.f)
+   {
+      Vertex3D_NoTex2 * const buf = &flipper[flipperBaseVertices];
+      for (unsigned int i = 0; i < flipperBaseVertices; i++)
+      {
+         Vertex3Ds vert = matTrafo * Vertex3Ds{buf[i].x, buf[i].y, buf[i].z};
+         buf[i].x = vert.x;
+         buf[i].y = vert.y;
+         buf[i].z = vert.z;
+
+         vert = Vertex3Ds(buf[i].nx, buf[i].ny, buf[i].nz);
+         vert = matTrafo.MultiplyVectorNoTranslate(vert);
+         buf[i].nx = vert.x;
+         buf[i].ny = vert.y;
+         buf[i].nz = vert.z;
+      }
+
+      subObjName = name + "Rubber";
+      loader.WriteObjectName(subObjName);
+      loader.WriteVertexInfo(&flipper[flipperBaseVertices], flipperBaseVertices);
+      mat = m_ptable->GetMaterial(m_d.m_szRubberMaterial);
+      loader.WriteMaterial(m_d.m_szRubberMaterial, string(), mat);
+      loader.UseTexture(m_d.m_szRubberMaterial);
+      loader.WriteFaceInfoList(flipperBaseIndices, flipperBaseNumIndices);
+      loader.UpdateFaceOffset(flipperBaseVertices);
+   }
+}
+
+// Ported at: VisualPinball.Engine/VPT/Bumper/BumperMeshGenerator.cs
+
+static void ApplyFix(Vertex3D_NoTex2& vert, const Vertex2D& center, const float midAngle, const float radius, const Vertex2D& newCenter, const float fixAngleScale)
+{
+   float vAngle = atan2f(vert.y - center.y, vert.x - center.x);
+   float nAngle = atan2f(vert.ny, vert.nx);
+   
+   // we want to have angles with same sign as midAngle, fix it:
+   if (midAngle < 0.0f)
+   {
+   	  if (vAngle > 0.0f)
+         vAngle -= (float)(M_PI * 2.0);
+   	  if (nAngle > 0.0f)
+   	     nAngle -= (float)(M_PI * 2.0);
+   }
+   else
+   {
+   	  if (vAngle < 0.0f)
+         vAngle += (float)(M_PI * 2.0);
+   	  if (nAngle < 0.0f)
+   	     nAngle += (float)(M_PI * 2.0);
+   }
+   
+   nAngle -= (vAngle - midAngle) * fixAngleScale * sgn(midAngle);
+   vAngle -= (vAngle - midAngle) * fixAngleScale * sgn(midAngle);
+   const float nL = Vertex2D(vert.nx, vert.ny).Length();
+   
+   vert.x  = cosf(vAngle) * radius + newCenter.x;
+   vert.y  = sinf(vAngle) * radius + newCenter.y;
+   vert.nx = cosf(nAngle) * nL;
+   vert.ny = sinf(nAngle) * nL;
+}
+
+void Flipper::GenerateBaseMesh(Vertex3D_NoTex2 *buf)
+{
+   const Matrix3D fullMatrix = Matrix3D::MatrixRotateZ(ANGTORAD(180.0f));
+
+   const float height = m_ptable->GetSurfaceHeight(m_d.m_szSurface, m_d.m_Center.x, m_d.m_Center.y);
+   m_boundingSphereCenter.Set(m_d.m_Center.x, m_d.m_Center.y, height);
+
+   // calc angle needed to fix P0 location
+   const float sinAngle = clamp((m_d.m_BaseRadius - m_d.m_EndRadius) / m_d.m_FlipperRadius,-1.f,1.f);
+   const float fixAngle = asinf(sinAngle);
+   const float fixAngleScale = fixAngle * (float)(1./(M_PI * 0.5)); // scale (in relation to 90 deg.)
+            // fixAngleScale = 0.0; // note: if you force fixAngleScale = 0.0 then all will look as old/buggy version
+   const float baseRadius = m_d.m_BaseRadius - m_d.m_rubberthickness;
+   const float endRadius = m_d.m_EndRadius - m_d.m_rubberthickness;
+   vector<Vertex3D_NoTex2> temp(flipperBaseVertices);
+
+   // scale the base and tip
+   memcpy(temp.data(), flipperBaseMesh, sizeof(Vertex3D_NoTex2)*flipperBaseVertices);
+   for (int t = 0; t < 13; t++)
+   {
+      for (unsigned int i = 0; i < flipperBaseVertices; i++)
+      {
+         if (temp[i].x == vertsBaseBottom[t].x && temp[i].y == vertsBaseBottom[t].y && temp[i].z == vertsBaseBottom[t].z)
+            ApplyFix(temp[i], Vertex2D(vertsBaseBottom[6].x, vertsBaseBottom[0].y), (float)(-M_PI * 0.5), baseRadius, Vertex2D(0.f, 0.f), fixAngleScale);
+         if (temp[i].x == vertsTipBottom[t].x && temp[i].y == vertsTipBottom[t].y && temp[i].z == vertsTipBottom[t].z)
+            ApplyFix(temp[i], Vertex2D(vertsTipBottom[6].x, vertsTipBottom[0].y), (float)(M_PI * 0.5), endRadius, Vertex2D(0.f, m_d.m_FlipperRadius), fixAngleScale);
+         if (temp[i].x == vertsBaseTop[t].x && temp[i].y == vertsBaseTop[t].y && temp[i].z == vertsBaseTop[t].z)
+            ApplyFix(temp[i], Vertex2D(vertsBaseBottom[6].x, vertsBaseBottom[0].y), (float)(-M_PI * 0.5), baseRadius, Vertex2D(0.f, 0.f), fixAngleScale);
+         if (temp[i].x == vertsTipTop[t].x && temp[i].y == vertsTipTop[t].y && temp[i].z == vertsTipTop[t].z)
+            ApplyFix(temp[i], Vertex2D(vertsTipBottom[6].x, vertsTipBottom[0].y), (float)(M_PI * 0.5), endRadius, Vertex2D(0.f, m_d.m_FlipperRadius), fixAngleScale);
+      }
+   }
+   for (unsigned int i = 0; i < flipperBaseVertices; i++)
+   {
+      Vertex3Ds vert = fullMatrix * Vertex3Ds{temp[i].x, temp[i].y, temp[i].z};
+      buf[i].x = vert.x;
+      buf[i].y = vert.y;
+      buf[i].z = vert.z*m_d.m_height + height;
+
+      vert = fullMatrix.MultiplyVectorNoTranslate(Vertex3Ds(flipperBaseMesh[i].nx, flipperBaseMesh[i].ny, flipperBaseMesh[i].nz));
+      buf[i].nx = vert.x;
+      buf[i].ny = vert.y;
+      buf[i].nz = vert.z;
+      buf[i].tu = flipperBaseMesh[i].tu;
+      buf[i].tv = flipperBaseMesh[i].tv;
+   }
+
+   //rubber
+   if (m_d.m_rubberthickness > 0.f)
+   {
+      memcpy(temp.data(), flipperBaseMesh, sizeof(Vertex3D_NoTex2)*flipperBaseVertices);
+      for (int t = 0; t < 13; t++)
+      {
+         for (unsigned int i = 0; i < flipperBaseVertices; i++)
+         {
+            if (temp[i].x == vertsBaseBottom[t].x && temp[i].y == vertsBaseBottom[t].y && temp[i].z == vertsBaseBottom[t].z)
+               ApplyFix(temp[i], Vertex2D(vertsBaseBottom[6].x, vertsBaseBottom[0].y), (float)(-M_PI * 0.5), baseRadius + m_d.m_rubberthickness, Vertex2D(0.f, 0.f), fixAngleScale);
+            if (temp[i].x == vertsTipBottom[t].x && temp[i].y == vertsTipBottom[t].y && temp[i].z == vertsTipBottom[t].z)
+               ApplyFix(temp[i], Vertex2D(vertsTipBottom[6].x, vertsTipBottom[0].y), (float)(M_PI * 0.5), endRadius + m_d.m_rubberthickness, Vertex2D(0.f, m_d.m_FlipperRadius), fixAngleScale);
+            if (temp[i].x == vertsBaseTop[t].x && temp[i].y == vertsBaseTop[t].y && temp[i].z == vertsBaseTop[t].z)
+               ApplyFix(temp[i], Vertex2D(vertsBaseBottom[6].x, vertsBaseBottom[0].y), (float)(-M_PI * 0.5), baseRadius + m_d.m_rubberthickness, Vertex2D(0.f, 0.f), fixAngleScale);
+            if (temp[i].x == vertsTipTop[t].x && temp[i].y == vertsTipTop[t].y && temp[i].z == vertsTipTop[t].z)
+               ApplyFix(temp[i], Vertex2D(vertsTipBottom[6].x, vertsTipBottom[0].y), (float)(M_PI * 0.5), endRadius + m_d.m_rubberthickness, Vertex2D(0.f, m_d.m_FlipperRadius), fixAngleScale);
+         }
+      }
+
+      for (unsigned int i = 0; i < flipperBaseVertices; i++)
+      {
+         Vertex3Ds vert = fullMatrix * Vertex3Ds{temp[i].x, temp[i].y, temp[i].z};
+         buf[i + flipperBaseVertices].x = vert.x;
+         buf[i + flipperBaseVertices].y = vert.y;
+         buf[i + flipperBaseVertices].z = vert.z*m_d.m_rubberwidth + (height + m_d.m_rubberheight);
+
+         vert = fullMatrix.MultiplyVectorNoTranslate(Vertex3Ds(flipperBaseMesh[i].nx, flipperBaseMesh[i].ny, flipperBaseMesh[i].nz));
+         buf[i + flipperBaseVertices].nx = vert.x;
+         buf[i + flipperBaseVertices].ny = vert.y;
+         buf[i + flipperBaseVertices].nz = vert.z;
+         buf[i + flipperBaseVertices].tu = flipperBaseMesh[i].tu;
+         buf[i + flipperBaseVertices].tv = flipperBaseMesh[i].tv + 0.5f;
+      }
+   }
+}
+
+#pragma region Rendering
+
+void Flipper::RenderSetup(Renderer *renderer)
+{
+   assert(m_renderer == nullptr);
+   m_renderer = renderer;
+   std::shared_ptr<IndexBuffer> indexBuffer = std::make_shared<IndexBuffer>(m_renderer->m_renderDevice, flipperBaseNumIndices * 2);
+   WORD *bufI;
+   indexBuffer->Lock(bufI);
+   memcpy(bufI, flipperBaseIndices, flipperBaseNumIndices * sizeof(flipperBaseIndices[0]));
+   for (int i = 0; i < (int)flipperBaseNumIndices; i++)
+      bufI[flipperBaseNumIndices + i] = flipperBaseIndices[i] + flipperBaseVertices;
+   indexBuffer->Unlock();
+   std::shared_ptr<VertexBuffer> vertexBuffer = std::make_shared<VertexBuffer>(m_renderer->m_renderDevice, flipperBaseVertices * 2);
+   Vertex3D_NoTex2 *buf;
+   vertexBuffer->Lock(buf);
+   GenerateBaseMesh(buf);
+   vertexBuffer->Unlock();
+   m_meshBuffer = std::make_shared<MeshBuffer>(GetName(), vertexBuffer, indexBuffer, true);
+   m_lastAngle = 123486.0f;
+
+   m_rubberEdgeTriIndices.resize(flipperBaseNumIndices);
+   m_rubberEdgeVertices.resize(flipperBaseVertices * 2);
+   memcpy(m_rubberEdgeVertices.data(), flipperBaseMesh, sizeof(Vertex3D_NoTex2) * flipperBaseVertices);
+   memcpy(m_rubberEdgeVertices.data() + flipperBaseVertices, flipperBaseMesh, sizeof(Vertex3D_NoTex2) * flipperBaseVertices);
+   for (int i = 0; i < (int)flipperBaseNumIndices; i++)
+      m_rubberEdgeTriIndices[i] = flipperBaseIndices[i] + flipperBaseVertices;
+}
+
+void Flipper::RenderRelease()
+{
+   assert(m_renderer != nullptr);
+   m_meshBuffer = nullptr;
+   m_meshEdgeBuffer = nullptr;
+   m_meshEdgeRubberBuffer = nullptr;
+   m_renderer = nullptr;
+}
+
+void Flipper::UpdateAnimation(const float diff_time_msec)
+{
+   assert(m_renderer != nullptr);
+   // Animation is updated by physics engine through a MoverObject. No additional visual animation here
+   // Still monitor angle updates in order to fire animate event at most once per frame (physics engine performs far more cycles per frame)
+   if (m_phitflipper && m_lastAngle != m_phitflipper->m_flipperMover.m_angleCur)
+   {
+      m_lastAngle = m_phitflipper->m_flipperMover.m_angleCur;
+      FireGroupEvent(DISPID_AnimateEvents_Animate);
+   }
+}
+
+void Flipper::Render(const unsigned int renderMask)
+{
+   assert(m_renderer != nullptr);
+   assert(!m_desktopBackdrop);
+   const bool isStaticOnly = renderMask & Renderer::STATIC_ONLY;
+   const bool isDynamicOnly = renderMask & Renderer::DYNAMIC_ONLY;
+   const bool isReflectionPass = renderMask & Renderer::REFLECTION_PASS;
+   const bool isUIPass = renderMask & Renderer::UI_EDGES || renderMask & Renderer::UI_FILL;
+   TRACE_FUNCTION();
+
+   if (!m_d.m_visible
+    || (isReflectionPass && !m_d.m_reflectionEnabled)
+    || isStaticOnly)  
+      return;
+
+   Matrix3D matTrafo = Matrix3D::MatrixIdentity();
+   matTrafo._41 = m_d.m_Center.x;
+   matTrafo._42 = m_d.m_Center.y;
+   if (m_phitflipper)
+   {
+      matTrafo = Matrix3D::MatrixRotateZ(m_phitflipper->m_flipperMover.m_angleCur) * matTrafo;
+   }
+   RenderMeshDesc base;
+   base.mesh = m_meshBuffer;
+   base.indexCount = flipperBaseNumIndices;
+   base.sortCenter = m_boundingSphereCenter;
+   base.transform = &matTrafo;
+   base.uiEdgeMesh = &m_meshEdgeBuffer;
+   base.edgeMode = UIEdgeMode::Outline;
+   base.edgeTriIndices = flipperBaseIndices;
+   base.edgeTriCount = flipperBaseNumIndices;
+   base.edgeTriIndices16 = true;
+   base.edgeVertices = flipperBaseMesh;
+
+   RenderMeshDesc rubber = base;
+   rubber.startIndex = flipperBaseNumIndices;
+   rubber.uiEdgeMesh = &m_meshEdgeRubberBuffer;
+   rubber.edgeTriIndices = m_rubberEdgeTriIndices.data();
+   rubber.edgeTriCount = m_rubberEdgeTriIndices.size();
+   rubber.edgeTriIndices16 = false;
+   rubber.edgeVertices = m_rubberEdgeVertices.data();
+
+   VisualMaterial material;
+   VisualMaterial rubberMaterial;
+   if (!isUIPass)
+   {
+      m_renderer->m_renderDevice->ResetRenderState();
+      Texture *const pin = m_ptable->GetImage(m_d.m_szImage);
+      material.material = m_ptable->GetMaterial(m_d.m_szMaterial);
+      material.image = pin;
+      material.hasTextureAlpha = pin != nullptr && !pin->IsOpaque();
+      rubberMaterial = material;
+      rubberMaterial.material = m_ptable->GetMaterial(m_d.m_szRubberMaterial);
+   }
+
+   m_renderer->RenderMesh(renderMask, base, material);
+   if (m_d.m_rubberthickness > 0.f)
+      m_renderer->RenderMesh(renderMask, rubber, rubberMaterial);
+}
+
+#pragma endregion
+
+
+void Flipper::Save(IObjectWriter& writer, const bool saveForUndo)
+{
+   writer.WriteVector2(FID(VCEN), m_d.m_Center);
+   writer.WriteFloat(FID(BASR), m_d.m_BaseRadius);
+   writer.WriteFloat(FID(ENDR), m_d.m_EndRadius);
+   writer.WriteFloat(FID(FLPR), m_d.m_FlipperRadiusMax);
+   //writer.WriteFloat(FID(FAEO), m_d.m_angleEOS);
+   writer.WriteFloat(FID(FRTN), m_d.m_return);
+   writer.WriteFloat(FID(ANGS), m_d.m_StartAngle);
+   writer.WriteFloat(FID(ANGE), m_d.m_EndAngle);
+   writer.WriteInt(FID(OVRP), m_d.m_OverridePhysics);
+   writer.WriteFloat(FID(FORC), m_d.m_mass);
+   writer.WriteBool(FID(TMON), m_timerEnabled);
+   writer.WriteInt(FID(TMIN), m_timerInterval);
+   writer.WriteString(FID(SURF), m_d.m_szSurface);
+   writer.WriteString(FID(MATR), m_d.m_szMaterial);
+   writer.WriteWideString(FID(NAME), MakeWString(m_name));
+   writer.WriteString(FID(RUMA), m_d.m_szRubberMaterial);
+   writer.WriteInt(FID(RTHK), (int)m_d.m_rubberthickness); //!! deprecated, remove
+   writer.WriteFloat(FID(RTHF), m_d.m_rubberthickness);
+   writer.WriteInt(FID(RHGT), (int)m_d.m_rubberheight); //!! deprecated, remove
+   writer.WriteFloat(FID(RHGF), m_d.m_rubberheight);
+   writer.WriteInt(FID(RWDT), (int)m_d.m_rubberwidth); //!! deprecated, remove
+   writer.WriteFloat(FID(RWDF), m_d.m_rubberwidth);
+   writer.WriteFloat(FID(STRG), m_d.m_strength);
+   writer.WriteFloat(FID(ELAS), m_d.m_elasticity);
+   writer.WriteFloat(FID(ELFO), m_d.m_elasticityFalloff);
+   writer.WriteFloat(FID(FRIC), m_d.m_friction);
+   writer.WriteFloat(FID(RPUP), m_d.m_rampUp);
+   writer.WriteFloat(FID(SCTR), m_d.m_scatter);
+   writer.WriteFloat(FID(TODA), m_d.m_torqueDamping);
+   writer.WriteFloat(FID(TDAA), m_d.m_torqueDampingAngle);
+   writer.WriteBool(FID(VSBL), m_d.m_visible);
+   writer.WriteBool(FID(ENBL), m_d.m_enabled);
+   writer.WriteFloat(FID(FRMN), m_d.m_FlipperRadiusMin);
+   writer.WriteFloat(FID(FHGT), m_d.m_height);
+   writer.WriteString(FID(IMAG), m_d.m_szImage);
+   writer.WriteBool(FID(REEN), m_d.m_reflectionEnabled);
+   SaveSharedEditableFields(writer);
+   writer.EndObject();
+}
+
+void Flipper::Load(IObjectReader& reader)
+{
+   SetDefaults(false);
+   bool hasRubberThickness = false, hasRubberHeight = false, hasRubberWidth = false;
+   reader.AsObject(
+      [this, &hasRubberThickness, &hasRubberHeight, &hasRubberWidth](int tag, IObjectReader& reader)
+      {
+         switch (tag)
+         {
+         case FID(PIID): reader.AsInt(); break;
+         case FID(VCEN): m_d.m_Center = reader.AsVector2(); break;
+         case FID(BASR): m_d.m_BaseRadius = reader.AsFloat(); break;
+         case FID(ENDR): m_d.m_EndRadius = reader.AsFloat(); break;
+         case FID(FLPR): m_d.m_FlipperRadiusMax = reader.AsFloat(); break;
+         //case FID(FAEO): m_d.m_angleEOS = reader.AsFloat(); break;
+         case FID(FRTN): m_d.m_return = reader.AsFloat(); break;
+         case FID(ANGS): m_d.m_StartAngle = reader.AsFloat(); break;
+         case FID(ANGE): m_d.m_EndAngle = reader.AsFloat(); break;
+         case FID(OVRP): m_d.m_OverridePhysics = reader.AsInt(); break;
+         case FID(FORC): m_d.m_mass = reader.AsFloat(); break;
+         case FID(TMON): m_timerEnabled = reader.AsBool(); break;
+         case FID(TMIN): m_timerInterval = reader.AsInt(); break;
+         case FID(SURF): m_d.m_szSurface = reader.AsString(); break;
+         case FID(MATR): m_d.m_szMaterial = reader.AsString(); break;
+         case FID(RUMA): m_d.m_szRubberMaterial = reader.AsString(); break;
+         case FID(NAME): m_name = MakeString(reader.AsWideString()); break;
+         case FID(RTHK): //!! deprecated, remove
+         {
+            const int rt = reader.AsInt();
+            if (!hasRubberThickness)
+               m_d.m_rubberthickness = (float)rt;
+            break;
+         }
+         case FID(RTHF):
+            m_d.m_rubberthickness = reader.AsFloat();
+            hasRubberThickness = true;
+            break;
+         case FID(RHGT): //!! deprecated, remove
+         {
+            const int rh = reader.AsInt();
+            if (!hasRubberHeight)
+               m_d.m_rubberheight = (float)rh;
+            break;
+         }
+         case FID(RHGF):
+            m_d.m_rubberheight = reader.AsFloat();
+            hasRubberHeight = true;
+            break;
+         case FID(RWDT): //!! deprecated, remove
+         {
+            const int rw = reader.AsInt();
+            if (!hasRubberWidth)
+               m_d.m_rubberwidth = (float)rw;
+            break;
+         }
+         case FID(RWDF):
+            m_d.m_rubberwidth = reader.AsFloat();
+            hasRubberWidth = true;
+            break;
+         case FID(FHGT): m_d.m_height = reader.AsFloat(); break;
+         case FID(STRG): m_d.m_strength = reader.AsFloat(); break;
+         case FID(ELAS): m_d.m_elasticity = reader.AsFloat(); break;
+         case FID(ELFO): m_d.m_elasticityFalloff = reader.AsFloat(); break;
+         case FID(FRIC): m_d.m_friction = reader.AsFloat(); break;
+         case FID(RPUP): m_d.m_rampUp = reader.AsFloat(); break;
+         case FID(SCTR): m_d.m_scatter = reader.AsFloat(); break;
+         case FID(TODA): m_d.m_torqueDamping = reader.AsFloat(); break;
+         case FID(TDAA): m_d.m_torqueDampingAngle = reader.AsFloat(); break;
+         case FID(FRMN): m_d.m_FlipperRadiusMin = reader.AsFloat(); break;
+         case FID(VSBL): m_d.m_visible = reader.AsBool(); break;
+         case FID(ENBL): m_d.m_enabled = reader.AsBool(); break;
+         case FID(REEN): m_d.m_reflectionEnabled = reader.AsBool(); break;
+         case FID(IMAG): m_d.m_szImage = reader.AsString(); break;
+         default: LoadSharedEditableField(tag, reader); break;
+         }
+         return true;
+      });
+   if (m_d.m_height > 1000.0f)
+      m_d.m_height = 50.0f;
+   if (m_d.m_rubberheight > 1000.f)
+      m_d.m_rubberheight = 8.f;
+   if (m_d.m_rubberthickness > 0.f && m_d.m_height > 16.0f && m_d.m_rubberwidth == 0.f)
+      m_d.m_rubberwidth = m_d.m_height - 16.0f;
+   if (m_d.m_rubberwidth > 1000.f)
+      m_d.m_rubberwidth = m_d.m_height - 16.0f;
+}
+
+#pragma region ScriptProxy
+
+STDMETHODIMP Flipper::get_BaseRadius(float *pVal)
+{
+   *pVal = m_d.m_BaseRadius;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_BaseRadius(float newVal)
+{
+   m_d.m_BaseRadius = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_EndRadius(float *pVal)
+{
+   *pVal = m_d.m_EndRadius;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_EndRadius(float newVal)
+{
+   m_d.m_EndRadius = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_Length(float *pVal)
+{
+   *pVal = m_d.m_FlipperRadiusMax;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_Length(float newVal)
+{
+   m_d.m_FlipperRadiusMax = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_EOSTorque(float *pVal)
+{
+   *pVal = (m_d.m_OverridePhysics || (m_ptable->m_overridePhysicsFlipper && m_ptable->m_overridePhysics)) ? m_d.m_OverrideTorqueDamping : m_d.m_torqueDamping;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_EOSTorque(float newVal)
+{
+   if (m_phitflipper && (m_d.m_OverridePhysics || (m_ptable->m_overridePhysicsFlipper && m_ptable->m_overridePhysics)))
+      return S_OK;
+   m_d.m_torqueDamping = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_EOSTorqueAngle(float *pVal)
+{
+   *pVal = (m_d.m_OverridePhysics || (m_ptable->m_overridePhysicsFlipper && m_ptable->m_overridePhysics)) ? m_d.m_OverrideTorqueDampingAngle : m_d.m_torqueDampingAngle;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_EOSTorqueAngle(float newVal)
+{
+   if (m_phitflipper && (m_d.m_OverridePhysics || (m_ptable->m_overridePhysicsFlipper && m_ptable->m_overridePhysics)))
+      return S_OK;
+   m_d.m_torqueDampingAngle = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_StartAngle(float *pVal)
+{
+   *pVal = m_d.m_StartAngle;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_StartAngle(float newVal)
+{
+   m_d.m_StartAngle = newVal;
+   if (m_phitflipper)
+      m_phitflipper->m_flipperMover.SetStartAngle(ANGTORAD(newVal));
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_EndAngle(float *pVal)
+{
+   *pVal = m_d.m_EndAngle;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_EndAngle(float newVal)
+{
+   m_d.m_EndAngle = newVal;
+   if (m_phitflipper)
+      m_phitflipper->m_flipperMover.SetEndAngle(ANGTORAD(newVal));
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_CurrentAngle(float *pVal)
+{
+   if (m_phitflipper)
+      *pVal = RADTOANG(m_phitflipper->m_flipperMover.m_angleCur);
+   else
+      *pVal = m_d.m_StartAngle;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_X(float *pVal)
+{
+   *pVal = m_d.m_Center.x;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_X(float newVal)
+{
+   m_d.m_Center.x = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_Y(float *pVal)
+{
+   *pVal = m_d.m_Center.y;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_Y(float newVal)
+{
+   m_d.m_Center.y = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_Surface(BSTR *pVal)
+{
+   *pVal = MakeWideBSTR(m_d.m_szSurface);
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_Surface(BSTR newVal)
+{
+   m_d.m_szSurface = MakeString(newVal);
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_Material(BSTR *pVal)
+{
+   *pVal = MakeWideBSTR(m_d.m_szMaterial);
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_Material(BSTR newVal)
+{
+   m_d.m_szMaterial = MakeString(newVal);
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_Mass(float *pVal)
+{
+   if (m_phitflipper)
+      *pVal = m_phitflipper->m_flipperMover.GetMass();
+   else
+      *pVal = m_d.m_mass;
+
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_Mass(float newVal)
+{
+   if (m_phitflipper)
+   {
+      if (!(m_d.m_OverridePhysics || (m_ptable->m_overridePhysicsFlipper && m_ptable->m_overridePhysics)))
+         m_phitflipper->m_flipperMover.SetMass(newVal);
+   }
+   else
+      m_d.m_mass = newVal;
+
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_OverridePhysics(PhysicsSet *pVal)
+{
+   *pVal = (PhysicsSet)m_d.m_OverridePhysics;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_OverridePhysics(PhysicsSet newVal)
+{
+   m_d.m_OverridePhysics = (int)newVal;
+
+   if (m_phitflipper)
+   {
+      UpdatePhysicsSettings();
+      m_phitflipper->UpdatePhysicsFromFlipper();
+   }
+
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_RubberMaterial(BSTR *pVal)
+{
+   *pVal = MakeWideBSTR(m_d.m_szRubberMaterial);
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_RubberMaterial(BSTR newVal)
+{
+   m_d.m_szRubberMaterial = MakeString(newVal);
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_RubberThickness(float *pVal)
+{
+   *pVal = m_d.m_rubberthickness;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_RubberHeight(float *pVal)
+{
+   *pVal = m_d.m_rubberheight;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_RubberWidth(float *pVal)
+{
+   *pVal = m_d.m_rubberwidth;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_RubberThickness(float newVal)
+{
+   m_d.m_rubberthickness = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_RubberHeight(float newVal)
+{
+   if (newVal < 0.f) newVal = 0.f;
+   else if (newVal > 1000.f) newVal = 50.f; //!! legacy, deprecated
+   
+   m_d.m_rubberheight = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_RubberWidth(float newVal)
+{
+   m_d.m_rubberwidth = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_Strength(float *pVal)
+{
+   if (m_phitflipper)
+       *pVal = m_phitflipper->m_flipperMover.GetStrength();
+   else
+       *pVal = m_d.m_strength;
+
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_Strength(float newVal)
+{
+   if (m_phitflipper && (m_d.m_OverridePhysics || (m_ptable->m_overridePhysicsFlipper && m_ptable->m_overridePhysics)))
+      return S_OK;
+   m_d.m_strength = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_Visible(VARIANT_BOOL *pVal)
+{
+   *pVal = FTOVB(m_d.m_visible);
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_Visible(VARIANT_BOOL newVal)
+{
+   m_d.m_visible = VBTOb(newVal);
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_Enabled(VARIANT_BOOL *pVal)
+{
+   *pVal = FTOVB(m_phitflipper ? m_phitflipper->m_flipperMover.m_enabled : m_d.m_enabled);
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_Enabled(VARIANT_BOOL newVal)
+{
+   if (m_phitflipper)
+      m_phitflipper->m_flipperMover.m_enabled = VBTOb(newVal); //m_d.m_visible
+   else
+      m_d.m_enabled = VBTOb(newVal);
+
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_Elasticity(float *pVal)
+{
+   *pVal = m_phitflipper ? m_phitflipper->m_elasticity : m_d.m_elasticity;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_Elasticity(float newVal)
+{
+   if (m_phitflipper)
+   {
+      if (!(m_d.m_OverridePhysics || (m_ptable->m_overridePhysicsFlipper && m_ptable->m_overridePhysics)))
+         m_phitflipper->m_elasticity = newVal;
+   }
+   else
+      m_d.m_elasticity = newVal;
+
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_Scatter(float *pVal)
+{
+   *pVal = m_phitflipper ? RADTOANG(m_phitflipper->m_scatter) : m_d.m_scatter;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_Scatter(float newVal)
+{
+   if (m_phitflipper)
+   {
+      if (!(m_d.m_OverridePhysics || (m_ptable->m_overridePhysicsFlipper && m_ptable->m_overridePhysics)))
+         m_phitflipper->m_scatter = ANGTORAD(newVal);
+   }
+   else
+      m_d.m_scatter = newVal;
+
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_ElasticityFalloff(float *pVal)
+{
+   *pVal = m_phitflipper ? m_phitflipper->m_elasticityFalloff : m_d.m_elasticityFalloff;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_ElasticityFalloff(float newVal)
+{
+   SetElasticityFalloff(newVal);
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_Friction(float *pVal)
+{
+   *pVal = m_phitflipper ? m_phitflipper->m_friction : m_d.m_friction;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_Friction(float newVal)
+{
+   newVal = max(newVal, 0.f); // Friction can not be negative, but may exceed 1
+   if (m_phitflipper)
+      m_phitflipper->SetFriction(newVal);
+   else
+      m_d.m_friction = newVal;
+
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_RampUp(float *pVal)
+{
+   *pVal = GetRampUp();
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_RampUp(float newVal)
+{
+   SetRampUp(newVal);
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_Height(float *pVal)
+{
+   *pVal = m_d.m_height;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_Height(float newVal)
+{
+   m_d.m_height = newVal;
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_Return(float *pVal)
+{
+   if (m_phitflipper)
+       *pVal = m_phitflipper->m_flipperMover.GetReturnRatio();
+   else
+       *pVal = m_d.m_return;
+
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_Return(float newVal)
+{
+   SetReturn(newVal);
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_FlipperRadiusMin(float *pVal)
+{
+   *pVal = GetFlipperRadiusMin();
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_FlipperRadiusMin(float newVal)
+{
+   SetFlipperRadiusMin(newVal);
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_Image(BSTR *pVal)
+{
+   *pVal = MakeWideBSTR(m_d.m_szImage);
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_Image(BSTR newVal)
+{
+   const string szImage = MakeString(newVal);
+   const Texture * const tex = m_ptable->GetImage(szImage);
+   if (tex && tex->IsHDR())
+   {
+       ShowError("Cannot use a HDR image (.exr/.hdr) here");
+       return E_FAIL;
+   }
+   m_d.m_szImage = szImage;
+
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::get_ReflectionEnabled(VARIANT_BOOL *pVal)
+{
+   *pVal = FTOVB(m_d.m_reflectionEnabled);
+   return S_OK;
+}
+
+STDMETHODIMP Flipper::put_ReflectionEnabled(VARIANT_BOOL newVal)
+{
+   m_d.m_reflectionEnabled = VBTOb(newVal);
+   return S_OK;
+}
+
+#pragma endregion

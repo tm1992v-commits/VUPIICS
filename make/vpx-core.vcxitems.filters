@@ -1,0 +1,3812 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="assets">
+      <UniqueIdentifier>{67a3c1e1-f7b5-45a4-ba1a-453f61d1e6da}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="assets\editor">
+      <UniqueIdentifier>{a1b2c3d4-e5f6-4a5b-8c9d-0e1f2a3b4c5d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="assets\meshes">
+      <UniqueIdentifier>{23b51dec-131c-4ac3-8f28-4e8fd6a3b646}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="audio">
+      <UniqueIdentifier>{fc16eece-2096-4e44-bad4-380f77d82bef}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="core">
+      <UniqueIdentifier>{fc16eece-2096-4e44-bad4-378fa9352bef}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="input">
+      <UniqueIdentifier>{250fa71e-34b0-4d55-9f0a-483bf091847f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="math">
+      <UniqueIdentifier>{f3961dac-131c-4ac3-3988-412398766646}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="media">
+      <UniqueIdentifier>{8a2f4c1d-9e3b-4a7f-b5c2-1d6e8f0a3b4c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="parts">
+      <UniqueIdentifier>{fc16eece-2039-4e44-bad4-378f354cdfef}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="plugin">
+      <UniqueIdentifier>{fc16eece-98ac-c96e-b32c-5f69e32ab479}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="physics">
+      <UniqueIdentifier>{fc16eece-1a36-4e44-bad4-3646af352bef}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="physics\cabinet">
+      <UniqueIdentifier>{19EE66C8-28A3-40EC-954A-DB0E9FD9F72B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="renderer">
+      <UniqueIdentifier>{3d81e6c0-9785-4460-bd19-c8c25e24ae1b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="shaders">
+      <UniqueIdentifier>{67a3c1e1-f7b5-45a4-ba1a-453f61d1e6d9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="shaders\hlsl_glsl">
+      <UniqueIdentifier>{67a3c1e2-f7b5-45a4-ba1a-453f61d1e6d9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="shaders\bgfx">
+      <UniqueIdentifier>{67a3c1e3-f7b5-45a4-ba1a-453f61d1e6d9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="scripts">
+      <UniqueIdentifier>{e528ec17-3a14-4355-aff0-2359664399c9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ui">
+      <UniqueIdentifier>{F576D243-47F1-4A32-9E36-F3383291C0B2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ui\live">
+      <UniqueIdentifier>{478A82E5-45F8-4946-85A0-FF5B67B89AF6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ui\live\editor">
+      <UniqueIdentifier>{020AAA85-3A03-450C-9B86-5F11D3A9BB1A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ui\live\editor\parts">
+      <UniqueIdentifier>{D3F3319B-4D8E-43F3-95BA-EA27C3FC0967}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ui\live\editor\ops">
+      <UniqueIdentifier>{7B4E9A21-3C5D-4E8F-A6B2-9D1F0C5E7A83}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ui\live\ingame">
+      <UniqueIdentifier>{6DF89AE6-299E-4F7E-A729-9188AD1D98F1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ui\win">
+      <UniqueIdentifier>{28f6598a-1408-3fc7-a6ce-93c682c026da}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ui\win\parts">
+      <UniqueIdentifier>{a1b2c3d4-e5f6-4a5b-8c9d-0e1f2a3b4c5d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ui\win\dialogs">
+      <UniqueIdentifier>{2890089b-1408-4cfb-a6ce-93c682c026da}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ui\win\properties">
+      <UniqueIdentifier>{448abbef-cfdb-46d4-8f5d-12a4e59cb1dc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ui\win\res">
+      <UniqueIdentifier>{2553b092-dac2-4b2a-9c0c-35d589c67b37}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="utils">
+      <UniqueIdentifier>{28f6598a-1408-3fc7-a6ce-93abd98026da}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party">
+      <UniqueIdentifier>{ba1f1ac4-658a-4269-9aa3-1a5f1b5a4784}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\tinyxml2">
+      <UniqueIdentifier>{e926a8a0-9840-4ba3-881d-b65d8fa8a873}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\hid">
+      <UniqueIdentifier>{cf396ea5-cdf8-413a-898a-64af235ed010}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\imgui">
+      <UniqueIdentifier>{2f3e24c9-ef99-4120-9fb6-1a4880e349d6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\nvapi">
+      <UniqueIdentifier>{4a732b2b-cffd-4023-a3ff-69e331d25eb2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\Win32xx">
+      <UniqueIdentifier>{79f0d9fe-5f96-4893-a95c-5c2f5ef53016}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\glad">
+      <UniqueIdentifier>{eb774f26-7da3-495d-80cc-8eb48d6f1593}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\progmesh">
+      <UniqueIdentifier>{f1b84f0b-89cf-4e24-b82c-a6aa26a235e6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\scintilla">
+      <UniqueIdentifier>{b8b61905-2d58-4daf-92fd-b57d299e5dd1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\bc6h">
+      <UniqueIdentifier>{0c7c3345-9146-4bfa-8210-8cb93c7d43f0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\bc7f">
+      <UniqueIdentifier>{9d24fe6f-c41f-42aa-af23-e215aa2e5373}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\gpuprofiler">
+      <UniqueIdentifier>{8aacfaf1-764f-4635-b401-c610ca901d7e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\serial">
+      <UniqueIdentifier>{de0cf113-92b0-4b46-a761-2db6a8318f96}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\textedit">
+      <UniqueIdentifier>{1e8228d9-10e2-4046-811f-7db3fdd86da5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\imgui\bgfx">
+      <UniqueIdentifier>{e966d012-e5d4-48a9-9771-e71ba51d1128}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\imgui\dx9">
+      <UniqueIdentifier>{f2163d36-4d3c-49c3-b6ce-4a93b6ea61ef}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\imgui\opengl">
+      <UniqueIdentifier>{5db81c88-4948-4fb4-8a67-a75c9d10bd25}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\imgui\win32">
+      <UniqueIdentifier>{c5435e02-7115-480d-9dfd-2a73d70adc19}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\imgui\implot">
+      <UniqueIdentifier>{2162f4c7-dd01-42ad-8bb7-0ee3ffba7b8d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\imgui\ImGuizmo">
+      <UniqueIdentifier>{cfa580c8-9f5b-459d-bd2a-8117a56df968}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\bimg">
+      <UniqueIdentifier>{1eb7da9e-d408-45d0-a562-cc2bb3edbbd4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\bx">
+      <UniqueIdentifier>{7b831416-6648-4f68-812c-ec139bd0ca41}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\bgfx">
+      <UniqueIdentifier>{acdc1b9e-8fcf-42b6-8a74-9a548cb799d1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\compat">
+      <UniqueIdentifier>{c2eb4c3c-96b3-47e6-8e90-928d612397fb}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\imgui\sdl3">
+      <UniqueIdentifier>{777c0a63-2218-4595-a266-4036fb727996}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\openxr">
+      <UniqueIdentifier>{49343BB8-F179-4DA3-8FDF-5119D31F3386}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\simple-uri-parser">
+      <UniqueIdentifier>{d2ad50dc-81bf-4ece-9513-85e36260bc19}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\miniaudio">
+      <UniqueIdentifier>{0fc3611f-61f8-4697-a8c2-26195a8df392}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="third-party\miniaudio\extras">
+      <UniqueIdentifier>{84240660-f13f-48ce-9a20-29477b615dcf}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="$(SolutionDir)/../../plugins/plugins/MsgPluginManager.cpp">
+      <Filter>plugin</Filter>
+    </ClCompile>
+    <ClInclude Include="$(SolutionDir)/../../plugins/plugins/MsgPluginManager.h">
+      <Filter>plugin</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../plugins/plugins/MediaPlugin.h">
+      <Filter>plugin</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../plugins/plugins/MsgPlugin.h">
+      <Filter>plugin</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../plugins/plugins/PagedUIPlugin.h">
+      <Filter>plugin</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../plugins/plugins/ControllerPlugin.h">
+      <Filter>plugin</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../plugins/plugins/ScriptablePlugin.h">
+      <Filter>plugin</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../plugins/plugins/VPXPlugin.h">
+      <Filter>plugin</Filter>
+    </ClInclude>
+    <ClCompile Include="$(SolutionDir)/../../src/audio/AudioPlayer.cpp">
+      <Filter>audio</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/audio/AudioStreamPlayer.cpp">
+      <Filter>audio</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/audio/MixNode.cpp">
+      <Filter>audio</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/audio/SoundPlayer.cpp">
+      <Filter>audio</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/audio/SpatialAudio.cpp">
+      <Filter>audio</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/core/editablereg.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/core/extern.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/core/FileLocator.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/core/ieditable.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/core/LayeredINIPropertyStore.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/core/SceneLayout.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/core/pinundo.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/core/player.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/core/Settings.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/core/SettingsService.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/core/stdafx.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/core/Scriptable.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/core/ScriptGlobalTable.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/core/ScriptInterpreter.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/core/TableAudit.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/core/TableDB.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/core/TournamentFile.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/core/VPApp.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/core/VPXPluginAPIImpl.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/core/VPXPluginPagedUI.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/input/InputAction.cpp">
+      <Filter>input</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/input/InputManager.cpp">
+      <Filter>input</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/input/OpenPinDevHandler.cpp">
+      <Filter>input</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/input/PhysicsSensor.cpp">
+      <Filter>input</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/input/PlungerHandler.cpp">
+      <Filter>input</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/input/SensorMapping.cpp">
+      <Filter>input</Filter>
+    </ClCompile>
+    <ClInclude Include="$(SolutionDir)/../../src/input/XRInputHandler.h">
+      <Filter>input</Filter>
+    </ClInclude>
+    <ClCompile Include="$(SolutionDir)/../../src/math/dragpoint.cpp">
+      <Filter>math</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/math/HighPassFilter.cpp">
+      <Filter>math</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/math/math.cpp">
+      <Filter>math</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/math/matrix.cpp">
+      <Filter>math</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/math/Mesh.cpp">
+      <Filter>math</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/math/MeshGLTF.cpp">
+      <Filter>math</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/media/MediaPlayer.cpp">
+      <Filter>media</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/ball.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/bumper.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/Collection.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/decal.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/dispreel.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/flasher.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/flipper.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/pinbinary.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/gate.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/hittarget.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/kicker.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/light.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/lightseq.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/pintable.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/plunger.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/primitive.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/ramp.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/rubber.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/Sound.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/spinner.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/surface.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/textbox.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/timer.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/trigger.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/parts/PartGroup.cpp">
+      <Filter>parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/physics/AsyncDynamicQuadTree.cpp">
+      <Filter>physics</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/physics/kdtree.cpp">
+      <Filter>physics</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/physics/hitball.cpp">
+      <Filter>physics</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/physics/collide.cpp">
+      <Filter>physics</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/physics/collideex.cpp">
+      <Filter>physics</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/physics/hitflipper.cpp">
+      <Filter>physics</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/physics/hitplunger.cpp">
+      <Filter>physics</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/physics/hittimer.cpp">
+      <Filter>physics</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/physics/PhysicsEngine.cpp">
+      <Filter>physics</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/physics/quadtree.cpp">
+      <Filter>physics</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/physics/cabinet/CabinetNudgeSensor.cpp">
+      <Filter>physics\cabinet</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/physics/cabinet/CabinetPhysics.cpp">
+      <Filter>physics\cabinet</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/physics/cabinet/GamepadNudge.cpp">
+      <Filter>physics\cabinet</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/physics/cabinet/KeyboardNudge.cpp">
+      <Filter>physics\cabinet</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/physics/cabinet/NudgeHandler.cpp">
+      <Filter>physics\cabinet</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/physics/cabinet/NudgeIntentHandler.cpp">
+      <Filter>physics\cabinet</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/physics/cabinet/PlumbHandler.cpp">
+      <Filter>physics\cabinet</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/renderer/Anaglyph.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/renderer/IndexBuffer.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/renderer/MeshBuffer.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/renderer/Renderer.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/renderer/RenderCommand.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/renderer/RenderDevice.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/renderer/RenderFrame.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/renderer/RenderPass.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/renderer/RenderProbe.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/renderer/RenderState.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/renderer/RenderTarget.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/renderer/RenderView.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/renderer/Sampler.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/renderer/Shader.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/renderer/TextRenderer.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/renderer/Texture.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/renderer/TextureCompressor.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/renderer/TextureManager.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/renderer/VertexBuffer.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/renderer/ViewSetup.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/renderer/VRDevice.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/renderer/Window.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/EditorClipboard.cpp">
+      <Filter>ui</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/LoadProgress.cpp">
+      <Filter>ui</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/BallControl.cpp">
+      <Filter>ui\live</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/DebuggerUI.cpp">
+      <Filter>ui\live</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/LiveUI.cpp">
+      <Filter>ui\live</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/NotificationOverlay.cpp">
+      <Filter>ui\live</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/PerfUI.cpp">
+      <Filter>ui\live</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/PlotData.cpp">
+      <Filter>ui\live</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/PlumbOverlay.cpp">
+      <Filter>ui\live</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/EditorUI.cpp">
+      <Filter>ui\live\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/FileDialog.cpp">
+      <Filter>ui\live\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/PropertyPane.cpp">
+      <Filter>ui\live\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/ops/ArcMath.cpp">
+      <Filter>ui\live\editor\ops</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/ops/ArcOp.cpp">
+      <Filter>ui\live\editor\ops</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/AreaLayout.cpp">
+      <Filter>ui\live\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/AuditDialog.cpp">
+      <Filter>ui\live\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/BlueprintContextMenu.cpp">
+      <Filter>ui\live\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/BlueprintPane.cpp">
+      <Filter>ui\live\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/BlueprintRenderContext.cpp">
+      <Filter>ui\live\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/parts/BallUIPart.cpp">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/ops/BevelMath.cpp">
+      <Filter>ui\live\editor\ops</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/ops/BevelOp.cpp">
+      <Filter>ui\live\editor\ops</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/parts/BumperUIPart.cpp">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/ops/CircleMath.cpp">
+      <Filter>ui\live\editor\ops</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/ops/CircleWallOp.cpp">
+      <Filter>ui\live\editor\ops</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/ops/CurveEditOp.cpp">
+      <Filter>ui\live\editor\ops</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/parts/DecalUIPart.cpp">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/parts/DispReelUIPart.cpp">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/EditorChrome.cpp">
+      <Filter>ui\live\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/parts/EditorUIPart.cpp">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/parts/EditorUIPartRegistry.cpp">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/parts/FlasherUIPart.cpp">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/parts/FlipperUIPart.cpp">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/parts/GateUIPart.cpp">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/parts/HitTargetUIPart.cpp">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/parts/KickerUIPart.cpp">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/ops/LayerSpaceChangeOp.cpp">
+      <Filter>ui\live\editor\ops</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/parts/LightUIPart.cpp">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/parts/LightSeqUIPart.cpp">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/LiveRenderContext.cpp">
+      <Filter>ui\live\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/OutlinerPanel.cpp">
+      <Filter>ui\live\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/PartLibraryPanel.cpp">
+      <Filter>ui\live\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/parts/PartGroupUIPart.cpp">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/parts/PlungerUIPart.cpp">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/parts/PrimitiveUIPart.cpp">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/PropertiesPanel.cpp">
+      <Filter>ui\live\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/parts/RampUIPart.cpp">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/ops/ReferenceImageMath.cpp">
+      <Filter>ui\live\editor\ops</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/ops/ReferenceImageOp.cpp">
+      <Filter>ui\live\editor\ops</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/RendererInspectionModal.cpp">
+      <Filter>ui\live\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/ResURIPicker.cpp">
+      <Filter>ui\live\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/parts/RubberUIPart.cpp">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/script/ScriptAnalysis.cpp">
+      <Filter>ui\live\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/script/ScriptApi.cpp">
+      <Filter>ui\live\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/ScriptPanel.cpp">
+      <Filter>ui\live\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/ops/SetOriginOp.cpp">
+      <Filter>ui\live\editor\ops</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/parts/SpinnerUIPart.cpp">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/parts/SurfaceUIPart.cpp">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/parts/TextBoxUIPart.cpp">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/parts/TimerUIPart.cpp">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/parts/TriggerUIPart.cpp">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/ViewportPane.cpp">
+      <Filter>ui\live\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/editor/ViewportSidebar.cpp">
+      <Filter>ui\live\editor</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/InGameUI.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/AudioSettingsPage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/CabinetRender.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/CabinetSettingsPage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/DisplayProfileSettingsPage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/DisplaySettingsPage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/GraphicSettingsPage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/HomePage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/InGameUIDefaultRenderer.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/InGameUIDesktopRenderer.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/InGameUIItem.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/InGameUIPage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/InGameUIWidgets.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/InputDevicePage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/InputProfilePage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/InputSettingsPage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/LoadingPage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/LoggingSettingsPage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/MiscSettingsPage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/NudgeSensorSettingsPage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/NudgeSettingsPage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/PlungerSettingsPage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/PlungerSensorSettingsPage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/PluginSettingsPage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/PointOfViewSettingsPage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/StereoSettingsPage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/SensorSetupPage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/TableMiscPage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/TableOptionsPage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/TableRulesPage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/VRSettingsPage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/live/ingameui/SystemInfoPage.cpp">
+      <Filter>ui\live\ingame</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/PinFontRegistrar.cpp">
+      <Filter>ui\win</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/PinTableMDI.cpp">
+      <Filter>ui\win</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/PinTableWnd.cpp">
+      <Filter>ui\win</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/ProgressDialog.cpp">
+      <Filter>ui\win</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/DragPointDialogs.cpp">
+      <Filter>ui\win</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/WinEditor.cpp">
+      <Filter>ui\win</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/WinApp.cpp">
+      <Filter>ui\win</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/Win32DialogSink.cpp">
+      <Filter>ui\win</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/ResourceStrings.cpp">
+      <Filter>ui\win</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/WinUIPartRegistry.cpp">
+      <Filter>ui\win</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/IWinUIPart.cpp">
+      <Filter>ui\win</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/TextureGDI.cpp">
+      <Filter>ui\win</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/parts/BallWinUIPart.cpp">
+      <Filter>ui\win\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/parts/BumperWinUIPart.cpp">
+      <Filter>ui\win\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/parts/DecalWinUIPart.cpp">
+      <Filter>ui\win\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/parts/DispReelWinUIPart.cpp">
+      <Filter>ui\win\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/parts/DragPointWinUIPart.cpp">
+      <Filter>ui\win\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/parts/FlasherWinUIPart.cpp">
+      <Filter>ui\win\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/parts/FlipperWinUIPart.cpp">
+      <Filter>ui\win\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/parts/GateWinUIPart.cpp">
+      <Filter>ui\win\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/parts/HitTargetWinUIPart.cpp">
+      <Filter>ui\win\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/parts/KickerWinUIPart.cpp">
+      <Filter>ui\win\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/parts/LightCenterWinUIPart.cpp">
+      <Filter>ui\win\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/parts/LightSeqWinUIPart.cpp">
+      <Filter>ui\win\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/parts/LightWinUIPart.cpp">
+      <Filter>ui\win\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/parts/PartGroupWinUIPart.cpp">
+      <Filter>ui\win\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/parts/PlungerWinUIPart.cpp">
+      <Filter>ui\win\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/parts/PrimitiveWinUIPart.cpp">
+      <Filter>ui\win\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/parts/RampWinUIPart.cpp">
+      <Filter>ui\win\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/parts/RubberWinUIPart.cpp">
+      <Filter>ui\win\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/parts/SpinnerWinUIPart.cpp">
+      <Filter>ui\win\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/parts/SurfaceWinUIPart.cpp">
+      <Filter>ui\win\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/parts/TableWinUIPart.cpp">
+      <Filter>ui\win\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/parts/TextboxWinUIPart.cpp">
+      <Filter>ui\win\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/parts/TimerWinUIPart.cpp">
+      <Filter>ui\win\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/parts/TriggerWinUIPart.cpp">
+      <Filter>ui\win\parts</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/hitrectsur.cpp">
+      <Filter>ui\win</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/hitsur.cpp">
+      <Filter>ui\win</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/paintsur.cpp">
+      <Filter>ui\win</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/codeviewedit.cpp">
+      <Filter>ui\win</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/codeview.cpp">
+      <Filter>ui\win</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/dialogs/AboutDialog.cpp">
+      <Filter>ui\win\dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/dialogs/DimensionDialog.cpp">
+      <Filter>ui\win\dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/dialogs/DrawingOrderDialog.cpp">
+      <Filter>ui\win\dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/dialogs/ImageDialog.cpp">
+      <Filter>ui\win\dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/dialogs/MaterialDialog.cpp">
+      <Filter>ui\win\dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/dialogs/SearchSelectDialog.cpp">
+      <Filter>ui\win\dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/dialogs/SoundDialog.cpp">
+      <Filter>ui\win\dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/dialogs/TableInfoDialog.cpp">
+      <Filter>ui\win\dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/dialogs/EditorOptionsDialog.cpp">
+      <Filter>ui\win\dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/dialogs/CollectionManagerDialog.cpp">
+      <Filter>ui\win\dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/dialogs/NotesDialog.cpp">
+      <Filter>ui\win\dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/dialogs/PhysicsOptionsDialog.cpp">
+      <Filter>ui\win\dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/dialogs/ResURIDialog.cpp">
+      <Filter>ui\win\dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/dialogs/ScriptErrorDialog.cpp">
+      <Filter>ui\win\dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/dialogs/ToolbarDialog.cpp">
+      <Filter>ui\win\dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/dialogs/Win32ProgressBar.cpp">
+      <Filter>ui\win\dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/PropertyDialog.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/WallVisualsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/GateVisualsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/GatePhysicsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/WallPhysicsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/RampPhysicsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/RampVisualsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/FlipperPhysicsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/FlipperVisualsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/DragpointVisualsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/PlungerPhysicsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/PlungerVisualsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/BallPhysicsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/BallVisualsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/BumperPhysicsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/BumperVisualsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/SpinnerPhysicsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/SpinnerVisualsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/TriggerVisualsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/TriggerPhysicsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/LightStatesProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/LightVisualsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/HitTargetPhysicsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/HitTargetVisualsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/KickerPhysicsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/KickerVisualsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/DecalVisualsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/TextboxVisualsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/DispreelVisualsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/DispreelStateProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/LightseqStatesProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/PartGroupVisualsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/PrimitiveVisualsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/PrimitivePhysicsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/PrimitivePositionProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/FlasherVisualsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/RubberVisualsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/RubberPhysicsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/BackglassVisualsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/BackglassCameraProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/TableAudioProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/TableVisualsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/TablePhysicsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/properties/TableLightsProperty.cpp">
+      <Filter>ui\win\properties</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/dialogs/LayersListDialog.cpp">
+      <Filter>ui\win\dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/dialogs/WhereUsedDialog.cpp">
+      <Filter>ui\win\dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/ui/win/dialogs/RenderProbeDialog.cpp">
+      <Filter>ui\win\dialogs</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/core/AppCommands.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/core/def.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/utils/BiffReader.cpp">
+      <Filter>utils</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/utils/BiffWriter.cpp">
+      <Filter>utils</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/utils/TableHash.cpp">
+      <Filter>utils</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/utils/ushock_output.cpp">
+      <Filter>utils</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/utils/wintimer.cpp">
+      <Filter>utils</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/utils/bulb.cpp">
+      <Filter>utils</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/utils/fileio.cpp">
+      <Filter>utils</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/utils/JSONSerializer.cpp">
+      <Filter>utils</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/utils/Logger.cpp">
+      <Filter>utils</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/utils/lzwreader.cpp">
+      <Filter>utils</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/utils/BlackBox.cpp">
+      <Filter>utils</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/utils/CrashHandler.cpp">
+      <Filter>utils</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/utils/md2.cpp">
+      <Filter>utils</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/utils/MemoryStatus.cpp">
+      <Filter>utils</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/utils/StackTrace.cpp">
+      <Filter>utils</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/utils/objloader.cpp">
+      <Filter>utils</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../third-party/include/hid-report-parser/hid_report_parser.cpp">
+      <Filter>third-party</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../third-party/include/imgui/imgui_widgets.cpp">
+      <Filter>third-party\imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../third-party/include/imgui/imgui.cpp">
+      <Filter>third-party\imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../third-party/include/imgui/imgui_draw.cpp">
+      <Filter>third-party\imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../third-party/include/imgui/imgui_tables.cpp">
+      <Filter>third-party\imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../third-party/include/imgui/imgui_stdlib.cpp">
+      <Filter>third-party\imgui</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../third-party/include/miniz/miniz.c">
+      <Filter>third-party</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../third-party/include/textedit/TextEditor.cpp">
+      <Filter>third-party\textedit</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../third-party/include/pole/pole.cpp">
+      <Filter>third-party</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../third-party/include/tinyxml2/tinyxml2.cpp">
+      <Filter>third-party\tinyxml2</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../third-party/include/bc6h/basisu_bc6h.cpp">
+      <Filter>third-party\bc6h</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../third-party/include/bc7f/basisu_bc7f.cpp">
+      <Filter>third-party\bc7f</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../third-party/include/gpuprofiler.cpp">
+      <Filter>third-party\gpuprofiler</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../third-party/include/glad/src/gl.c">
+      <Filter>third-party\glad</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../third-party/include/progmesh.cpp">
+      <Filter>third-party\progmesh</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../third-party/include/serial.cpp">
+      <Filter>third-party\serial</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../third-party/include/implot/implot_items.cpp">
+      <Filter>third-party\imgui\implot</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../third-party/include/implot/implot.cpp">
+      <Filter>third-party\imgui\implot</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../third-party/include/imguizmo/ImGuizmo.cpp">
+      <Filter>third-party\imgui\ImGuizmo</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../third-party/include/imgui/imgui_impl_sdl3.cpp">
+      <Filter>third-party\imgui\sdl3</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../src/core/DynamicScript.cpp">
+      <Filter>core</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../plugins/plugins/ResURIBuilder.cpp">
+      <Filter>plugin</Filter>
+    </ClCompile>
+    <ClCompile Include="$(SolutionDir)/../../plugins/plugins/ResURIResolver.cpp">
+      <Filter>plugin</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\..\third-party\include\miniaudio\miniaudio.c">
+      <Filter>third-party\miniaudio</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\..\third-party\include\miniaudio\extras\stb_vorbis.c">
+      <Filter>third-party\miniaudio\extras</Filter>
+    </ClCompile>
+    <ClCompile Include="$(MSBuildThisFileDirectory)..\..\third-party\include\miniaudio\extras\stb_vorbis_static.c">
+      <Filter>third-party\miniaudio\extras</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="../gen/vpinball.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/audio/AudioPlayer.h">
+      <Filter>audio</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/audio/AudioStreamPlayer.h">
+      <Filter>audio</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/audio/MixNode.h">
+      <Filter>audio</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/audio/OpusDecoder.h">
+      <Filter>audio</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/audio/SoundPlayer.h">
+      <Filter>audio</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/audio/SpatialAudio.h">
+      <Filter>audio</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/AppCommands.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/def.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/vpversion.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/extern.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/FileLocator.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/dispid.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/editablereg.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/ieditable.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/Scriptable.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/main.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/PropertyDef.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/PropertyRegistry.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/PropertyStore.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/LayeredINIPropertyStore.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/SceneLayout.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/stdafx.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/pinundo.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/ScriptGlobalTable.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/ScriptInterpreter.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/player.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/Settings.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/SettingsService.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/Settings_properties.inl">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/TableAudit.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/TableDB.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/TournamentFile.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/VPXPluginAPIImpl.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/VPXPluginPagedUI.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/math/bbox.h">
+      <Filter>math</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/math/dragpoint.h">
+      <Filter>math</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/math/ExponentialMovingAverage.h">
+      <Filter>math</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/math/HighPassFilter.h">
+      <Filter>math</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/math/math.h">
+      <Filter>math</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/math/matrix.h">
+      <Filter>math</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/math/Mesh.h">
+      <Filter>math</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/math/MeshUtils.h">
+      <Filter>math</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/math/vector.h">
+      <Filter>math</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/math/ModelViewProj.h">
+      <Filter>math</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/media/LibAv.h">
+      <Filter>media</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/media/MediaPlayer.h">
+      <Filter>media</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/ballMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/bulbLightMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/bulbSocketMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/bumperBaseMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/bumperCapMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/bumperRingMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/bumperSocketMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/dropTargetT2Mesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/dropTargetT3Mesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/flipperBase.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/gateBracketMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/gateWireMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/hitTargetRectangleMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/hitTargetRoundMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/kickerCupMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/kickerHitMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/kickerHoleMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/spinnerBracketMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/spinnerPlateMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/triggerSimpleMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/triggerStarMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/dropTargetT4Mesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/hitTargetFatRectangleMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/hitTargetFatSquareMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/gateLongPlateMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/gatePlateMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/gateWireRectangleMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/hitTargetT1SlimMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/hitTargetT2SlimMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/meshes/kickerSimpleHoleMesh.h">
+      <Filter>assets\meshes</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/ball.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/bumper.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/Collection.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/decal.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/Material.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/pinbinary.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/dispreel.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/flasher.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/flipper.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/gate.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/hittarget.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/kicker.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/light.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/lightseq.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/pintable.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/VPXFileFeedback.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/plunger.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/primitive.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/Sound.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/spinner.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/ramp.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/surface.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/textbox.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/timer.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/trigger.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/rubber.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/physics/collide.h">
+      <Filter>physics</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/physics/collideex.h">
+      <Filter>physics</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/physics/hitball.h">
+      <Filter>physics</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/physics/hitflipper.h">
+      <Filter>physics</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/physics/hitplunger.h">
+      <Filter>physics</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/physics/hitable.h">
+      <Filter>physics</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/physics/hittimer.h">
+      <Filter>physics</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/physics/physconst.h">
+      <Filter>physics</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/physics/kdtree.h">
+      <Filter>physics</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/physics/PhysicsEngine.h">
+      <Filter>physics</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/physics/quadtree.h">
+      <Filter>physics</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/physics/cabinet/CabinetNudgeSensor.h">
+      <Filter>physics\cabinet</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/physics/cabinet/CabinetPhysics.h">
+      <Filter>physics\cabinet</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/physics/cabinet/DampedHarmonicOscillator.h">
+      <Filter>physics\cabinet</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/physics/cabinet/GamepadNudge.h">
+      <Filter>physics\cabinet</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/physics/cabinet/KeyboardNudge.h">
+      <Filter>physics\cabinet</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/physics/cabinet/MotionGainCalibratorAxis.h">
+      <Filter>physics\cabinet</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/physics/cabinet/MotionKalmanAxis.h">
+      <Filter>physics\cabinet</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/physics/cabinet/NudgeHandler.h">
+      <Filter>physics\cabinet</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/physics/cabinet/NudgeIntentHandler.h">
+      <Filter>physics\cabinet</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/physics/cabinet/PlumbHandler.h">
+      <Filter>physics\cabinet</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/Anaglyph.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/AreaTex.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/DXGIRegistry.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/IndexBuffer.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/MeshBuffer.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/RenderProbe.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/RenderCommand.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/RenderFrame.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/RenderPass.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/Renderable.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/RenderTarget.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/RenderView.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/RenderDevice.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/RenderState.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/Renderer.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/Sampler.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/SearchTex.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/Shader.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/TextRenderer.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/Texture.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/TextureCompressor.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/TextureManager.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/trace.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/typedefs3D.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/VertexBuffer.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/ViewSetup.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/VRDevice.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/Window.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/XRGraphicBackend.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/XRD3D11Backend.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/XRD3D12Backend.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/renderer/XRVulkanBackend.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/EditorClipboard.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/LoadProgress.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/BallControl.h">
+      <Filter>ui\live</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/DebuggerUI.h">
+      <Filter>ui\live</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/NotificationOverlay.h">
+      <Filter>ui\live</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/LiveUI.h">
+      <Filter>ui\live</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ImGuiHelpers.h">
+      <Filter>ui\live</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/PerfUI.h">
+      <Filter>ui\live</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/PlotData.h">
+      <Filter>ui\live</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/PlumbOverlay.h">
+      <Filter>ui\live</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/EditorUI.h">
+      <Filter>ui\live\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/FileDialog.h">
+      <Filter>ui\live\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/parts/EditorUIPart.h">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/parts/EditorUIPartRegistry.h">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/PropertyPane.h">
+      <Filter>ui\live\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/ops/ArcMath.h">
+      <Filter>ui\live\editor\ops</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/ops/ArcOp.h">
+      <Filter>ui\live\editor\ops</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/AreaLayout.h">
+      <Filter>ui\live\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/AuditDialog.h">
+      <Filter>ui\live\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/BlueprintPane.h">
+      <Filter>ui\live\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/BlueprintRenderContext.h">
+      <Filter>ui\live\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/parts/BallUIPart.h">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/ops/BevelMath.h">
+      <Filter>ui\live\editor\ops</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/ops/BevelOp.h">
+      <Filter>ui\live\editor\ops</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/parts/BumperUIPart.h">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/ops/CircleMath.h">
+      <Filter>ui\live\editor\ops</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/ops/CircleWallOp.h">
+      <Filter>ui\live\editor\ops</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/ops/CurveEditOp.h">
+      <Filter>ui\live\editor\ops</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/parts/DecalUIPart.h">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/parts/DispReelUIPart.h">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/EditorAreaView.h">
+      <Filter>ui\live\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/EditorChrome.h">
+      <Filter>ui\live\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/EditorTheme.h">
+      <Filter>ui\live\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/parts/FlasherUIPart.h">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/parts/FlipperUIPart.h">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/parts/GateUIPart.h">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/parts/HitTargetUIPart.h">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/IconsLucide.h">
+      <Filter>ui\live</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/parts/KickerUIPart.h">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/parts/LightUIPart.h">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/parts/LightSeqUIPart.h">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/LucideFont.h">
+      <Filter>ui\live</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/LiveRenderContext.h">
+      <Filter>ui\live\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/ops/LayerSpaceChangeOp.h">
+      <Filter>ui\live\editor\ops</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/OutlinerPanel.h">
+      <Filter>ui\live\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/PartLibraryPanel.h">
+      <Filter>ui\live\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/parts/PartGroupUIPart.h">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/parts/PlungerUIPart.h">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/parts/PrimitiveUIPart.h">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/PropertiesPanel.h">
+      <Filter>ui\live\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/parts/RampUIPart.h">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/ops/ReferenceImageMath.h">
+      <Filter>ui\live\editor\ops</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/ops/ReferenceImageOp.h">
+      <Filter>ui\live\editor\ops</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/RendererInspectionModal.h">
+      <Filter>ui\live\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/ResURIPicker.h">
+      <Filter>ui\live\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/parts/RubberUIPart.h">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/script/ScriptAnalysis.h">
+      <Filter>ui\live\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/script/ScriptApi.h">
+      <Filter>ui\live\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/ScriptPanel.h">
+      <Filter>ui\live\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/Selection.h">
+      <Filter>ui\live\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/ops/SetOriginOp.h">
+      <Filter>ui\live\editor\ops</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/parts/SpinnerUIPart.h">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/parts/SurfaceUIPart.h">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/parts/TextBoxUIPart.h">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/parts/TimerUIPart.h">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/parts/TriggerUIPart.h">
+      <Filter>ui\live\editor\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/ViewportPane.h">
+      <Filter>ui\live\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/editor/ViewportSidebar.h">
+      <Filter>ui\live\editor</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/InGameUI.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/AudioSettingsPage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/CabinetRender.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/CabinetSettingsPage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/DisplayProfileSettingsPage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/DisplaySettingsPage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/GraphicSettingsPage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/HomePage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/InGameUIDefaultRenderer.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/InGameUIDesktopRenderer.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/InGameUIItem.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/InGameUIPage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/InGameUIPane.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/InGameUIRenderer.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/InGameUIWidgets.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/InputDevicePage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/InputProfilePage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/InputSettingsPage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/LoadingPage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/LoggingSettingsPage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/MiscSettingsPage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/NudgeSensorSettingsPage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/NudgeSettingsPage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/PlungerSettingsPage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/PlungerSensorSettingsPage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/PluginSettingsPage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/PointOfViewSettingsPage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/SensorSetupPage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/StereoSettingsPage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/TableMiscPage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/TableOptionsPage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/TableRulesPage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/VRSettingsPage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/live/ingameui/SystemInfoPage.h">
+      <Filter>ui\live\ingame</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/DragPointDialogs.h">
+      <Filter>ui\win</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/PinFontRegistrar.h">
+      <Filter>ui\win</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/PinTableMDI.h">
+      <Filter>ui\win</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/PinTableWnd.h">
+      <Filter>ui\win</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/ProgressDialog.h">
+      <Filter>ui\win</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/IWinUIPart.h">
+      <Filter>ui\win</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/WinEditor.h">
+      <Filter>ui\win</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/WinApp.h">
+      <Filter>ui\win</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/Win32DialogSink.h">
+      <Filter>ui\win</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/WinUIPartRegistry.h">
+      <Filter>ui\win</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/TextureGDI.h">
+      <Filter>ui\win</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/BallWinUIPart.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/BumperWinUIPart.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/DecalWinUIPart.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/DispReelWinUIPart.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/DragPointUIPartList.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/DragPointWinUIPart.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/FlasherWinUIPart.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/FlipperWinUIPart.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/GateWinUIPart.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/HitTargetWinUIPart.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/KickerWinUIPart.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/LightCenterWinUIPart.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/LightSeqWinUIPart.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/LightWinUIPart.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/PartGroupWinUIPart.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/PlungerWinUIPart.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/PrimitiveWinUIPart.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/RampWinUIPart.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/RubberWinUIPart.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/SpinnerWinUIPart.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/SurfaceWinUIPart.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/TableWinUIPart.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/TextboxWinUIPart.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/TimerWinUIPart.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/parts/TriggerWinUIPart.h">
+      <Filter>ui\win\parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/resource.h">
+      <Filter>ui\win</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/codeview.h">
+      <Filter>ui\win</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/codeviewedit.h">
+      <Filter>ui\win</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/paintsur.h">
+      <Filter>ui\win</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/sur.h">
+      <Filter>ui\win</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/hitrectsur.h">
+      <Filter>ui\win</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/hitsur.h">
+      <Filter>ui\win</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/dialogs/AboutDialog.h">
+      <Filter>ui\win\dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/dialogs/DimensionDialog.h">
+      <Filter>ui\win\dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/dialogs/DrawingOrderDialog.h">
+      <Filter>ui\win\dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/dialogs/ImageDialog.h">
+      <Filter>ui\win\dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/dialogs/SearchSelectDialog.h">
+      <Filter>ui\win\dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/dialogs/SoundDialog.h">
+      <Filter>ui\win\dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/dialogs/TableInfoDialog.h">
+      <Filter>ui\win\dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/dialogs/EditorOptionsDialog.h">
+      <Filter>ui\win\dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/dialogs/CollectionManagerDialog.h">
+      <Filter>ui\win\dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/dialogs/PhysicsOptionsDialog.h">
+      <Filter>ui\win\dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/dialogs/MaterialDialog.h">
+      <Filter>ui\win\dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/dialogs/WhereUsedDialog.h">
+      <Filter>ui\win\dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/dialogs/ToolbarDialog.h">
+      <Filter>ui\win\dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/dialogs/LayersListDialog.h">
+      <Filter>ui\win\dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/dialogs/NotesDialog.h">
+      <Filter>ui\win\dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/dialogs/RenderProbeDialog.h">
+      <Filter>ui\win\dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/dialogs/ResURIDialog.h">
+      <Filter>ui\win\dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/dialogs/ScriptErrorDialog.h">
+      <Filter>ui\win\dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/dialogs/Win32ProgressBar.h">
+      <Filter>ui\win\dialogs</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/PropertyDialog.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/WallVisualsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/GateVisualsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/GatePhysicsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/WallPhysicsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/RampPhysicsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/RampVisualsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/FlipperPhysicsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/FlipperVisualsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/DragpointVisualsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/PlungerPhysicsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/PlungerVisualsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/BallPhysicsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/BallVisualsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/BumperPhysicsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/BumperVisualsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/SpinnerPhysicsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/SpinnerVisualsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/TriggerVisualsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/TriggerPhysicsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/LightStatesProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/LightVisualsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/HitTargetPhysicsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/HitTargetVisualsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/KickerPhysicsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/KickerVisualsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/DecalVisualsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/TextboxVisualsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/DispreelVisualsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/DispreelStateProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/LightseqStatesProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/PrimitiveVisualsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/PrimitivePhysicsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/PrimitivePositionProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/FlasherVisualsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/RubberVisualsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/RubberPhysicsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/BackglassVisualsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/BackglassCameraProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/TableAudioProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/TableVisualsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/TablePhysicsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/TableLightsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/utils/BiffReader.h">
+      <Filter>utils</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/utils/BiffWriter.h">
+      <Filter>utils</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/utils/BlackBox.h">
+      <Filter>utils</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/utils/bulb.h">
+      <Filter>utils</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/utils/CrashHandler.h">
+      <Filter>utils</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/utils/denormals.h">
+      <Filter>utils</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/utils/eventproxy.h">
+      <Filter>utils</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/utils/fileio.h">
+      <Filter>utils</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/utils/hash.h">
+      <Filter>utils</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/utils/JSONSerializer.h">
+      <Filter>utils</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/utils/TableHash.h">
+      <Filter>utils</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/utils/ushock_output.h">
+      <Filter>utils</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/utils/Logger.h">
+      <Filter>utils</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/utils/lzwreader.h">
+      <Filter>utils</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/utils/md2.h">
+      <Filter>utils</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/utils/MemoryStatus.h">
+      <Filter>utils</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/utils/objloader.h">
+      <Filter>utils</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/utils/StackTrace.h">
+      <Filter>utils</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/utils/vector.h">
+      <Filter>utils</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/utils/vectorsort.h">
+      <Filter>utils</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/utils/wintimer.h">
+      <Filter>utils</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/freeimage.h">
+      <Filter>third-party</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/ThreadPool.h">
+      <Filter>third-party</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/forsyth.h">
+      <Filter>third-party</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/stb_image.h">
+      <Filter>third-party</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/hid-report-parser/hid_report_parser.h">
+      <Filter>third-party\hid</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/imgui/imgui_internal.h">
+      <Filter>third-party\imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/imgui/imconfig.h">
+      <Filter>third-party\imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/imgui/imgui.h">
+      <Filter>third-party\imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/imgui/imgui_stdlib.h">
+      <Filter>third-party\imgui</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/nvapi/nvapi.h">
+      <Filter>third-party\nvapi</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/textedit/languages/TextEditorVbs.h">
+      <Filter>third-party\textedit</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/textedit/TextEditor.h">
+      <Filter>third-party\textedit</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/textedit/TextEditorLanguages.h">
+      <Filter>third-party\textedit</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/textedit/VbsLex.h">
+      <Filter>third-party\textedit</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/nvapi/nvapi_lite_common.h">
+      <Filter>third-party\nvapi</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/nvapi/nvapi_lite_d3dext.h">
+      <Filter>third-party\nvapi</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/nvapi/nvapi_lite_salend.h">
+      <Filter>third-party\nvapi</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/nvapi/nvapi_lite_salstart.h">
+      <Filter>third-party\nvapi</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/nvapi/nvapi_lite_sli.h">
+      <Filter>third-party\nvapi</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/nvapi/nvapi_lite_stereo.h">
+      <Filter>third-party\nvapi</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/nvapi/nvapi_lite_surround.h">
+      <Filter>third-party\nvapi</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/pole/pole.h">
+      <Filter>third-party</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/tinyxml2/tinyxml2.h">
+      <Filter>third-party\tinyxml2</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/default_resource.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_preview.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_printdialogex.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_appcore.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_appcore0.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_archive.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_commondlg.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_controls.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_cstring.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_ddx.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_dialog.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_dockframe.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_docking.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_exception.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_file.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_filefind.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_folderdialog.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_frame.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_gdi.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_imagelist.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_listview.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_mdi.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_menu.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_menubar.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_metafile.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_mutex.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_printdialogs.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_propertysheet.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_rebar.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_rect.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_regkey.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_ribbon.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_richedit.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_scrollview.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_shared_ptr.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_socket.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_statusbar.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_stdcontrols.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_tab.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_taskdialog.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_textconv.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_themes.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_time.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_toolbar.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_treeview.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_wceframe.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_wcestddef.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_webbrowser.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_wincore.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/win32xx/include/wxx_wincore0.h">
+      <Filter>third-party\Win32xx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/bc6h/basisu_bc6h.h">
+      <Filter>third-party\bc6h</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/bc7f/basisu_bc7f.h">
+      <Filter>third-party\bc7f</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/gpuprofiler.h">
+      <Filter>third-party\gpuprofiler</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/glad/include/glad/gl.h">
+      <Filter>third-party\glad</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/progmesh.h">
+      <Filter>third-party\progmesh</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/progmesh_vecmatquat_minimal.h">
+      <Filter>third-party\progmesh</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/Sci_Position.h">
+      <Filter>third-party\scintilla</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/scilexer.h">
+      <Filter>third-party\scintilla</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/scintilla.h">
+      <Filter>third-party\scintilla</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/serial.h">
+      <Filter>third-party\serial</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/implot/implot.h">
+      <Filter>third-party\imgui\implot</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/implot/implot_internal.h">
+      <Filter>third-party\imgui\implot</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/imguizmo/ImGuizmo.h">
+      <Filter>third-party\imgui\ImGuizmo</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bimg\bimg.h">
+      <Filter>third-party\bimg</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bimg\encode.h">
+      <Filter>third-party\bimg</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bgfx\bgfx.h">
+      <Filter>third-party\bgfx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bgfx\defines.h">
+      <Filter>third-party\bgfx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bgfx\embedded_shader.h">
+      <Filter>third-party\bgfx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bgfx\platform.h">
+      <Filter>third-party\bgfx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\allocator.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\bounds.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\bx.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\commandline.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\config.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\constants.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\cpu.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\debug.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\easing.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\endian.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\error.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\file.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\filepath.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\float4x4_t.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\handlealloc.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\hash.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\macros.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\maputil.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\math.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\mpscqueue.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\mutex.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\os.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\pixelformat.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\platform.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\process.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\readerwriter.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\ringbuffer.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\rng.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\semaphore.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\settings.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\simd_t.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\sort.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\spscqueue.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\string.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\thread.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\timer.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\typetraits.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\uint32_t.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\bx\url.h">
+      <Filter>third-party\bx</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\compat\msvc\alloca.h">
+      <Filter>third-party\compat</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\compat\msvc\dirent.h">
+      <Filter>third-party\compat</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\compat\msvc\inttypes.h">
+      <Filter>third-party\compat</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party\include\compat\msvc\stdbool.h">
+      <Filter>third-party\compat</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/imgui/imgui_impl_sdl3.h">
+      <Filter>third-party\imgui\sdl3</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/openxr/openxr.h">
+      <Filter>third-party\openxr</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/openxr/openxr_loader_negotiation.h">
+      <Filter>third-party\openxr</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/openxr/openxr_platform.h">
+      <Filter>third-party\openxr</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/openxr/openxr_platform_defines.h">
+      <Filter>third-party\openxr</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/openxr/openxr_reflection.h">
+      <Filter>third-party\openxr</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/openxr/openxr_reflection_parent_structs.h">
+      <Filter>third-party\openxr</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/openxr/openxr_reflection_structs.h">
+      <Filter>third-party\openxr</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../third-party/include/simple-uri-parser/uri_parser.h">
+      <Filter>third-party\simple-uri-parser</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/resourceid.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/DynamicScript.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../plugins/plugins/ResURIBuilder.h">
+      <Filter>plugin</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../plugins/plugins/ResURIResolver.h">
+      <Filter>plugin</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/physics/AsyncDynamicQuadTree.h">
+      <Filter>physics</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/input/ButtonMapping.h">
+      <Filter>input</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/input/InputAction.h">
+      <Filter>input</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/input/InputManager.h">
+      <Filter>input</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/input/HIDEnumeration.h">
+      <Filter>input</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/input/OpenPinDevHandler.h">
+      <Filter>input</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/input/PhysicsSensor.h">
+      <Filter>input</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/input/PlungerHandler.h">
+      <Filter>input</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/input/ScanCodes.h">
+      <Filter>input</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/input/SensorMapping.h">
+      <Filter>input</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/input/SDLInputHandler.h">
+      <Filter>input</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/parts/PartGroup.h">
+      <Filter>parts</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/ui/win/properties/PartGroupVisualsProperty.h">
+      <Filter>ui\win\properties</Filter>
+    </ClInclude>
+    <ClInclude Include="$(SolutionDir)/../../src/core/VPApp.h">
+      <Filter>core</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)..\..\third-party\include\miniaudio\miniaudio.h">
+      <Filter>third-party\miniaudio</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)..\..\third-party\include\miniaudio\extras\miniaudio_libopus.h">
+      <Filter>third-party\miniaudio\extras</Filter>
+    </ClInclude>
+    <ClInclude Include="$(MSBuildThisFileDirectory)..\..\third-party\include\miniaudio\extras\miniaudio_libvorbis.h">
+      <Filter>third-party\miniaudio\extras</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="$(SolutionDir)/../../src/ui/win/vpinball.rc">
+      <Filter>ui\win\res</Filter>
+    </ResourceCompile>
+    <ResourceCompile Include="$(SolutionDir)/../../src/ui/win/vpinball_eng.rc">
+      <Filter>ui\win\res</Filter>
+    </ResourceCompile>
+    <ResourceCompile Include="$(SolutionDir)/../../src/ui/win/vpinball_fre.rc">
+      <Filter>ui\win\res</Filter>
+    </ResourceCompile>
+    <ResourceCompile Include="$(SolutionDir)/../../src/ui/win/vpinball_ger.rc">
+      <Filter>ui\win\res</Filter>
+    </ResourceCompile>
+    <ResourceCompile Include="$(SolutionDir)/../../src/ui/win/vpinball_spa.rc">
+      <Filter>ui\win\res</Filter>
+    </ResourceCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="$(SolutionDir)/../../src/assets/Default_VPinballX.ini">
+      <Filter>assets</Filter>
+    </None>
+    <Image Include="$(SolutionDir)/../../src/assets/AOdither.webp">
+      <Filter>assets</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/BallEnv.exr">
+      <Filter>assets</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/bumperbase.webp">
+      <Filter>assets</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/bumperCap.webp">
+      <Filter>assets</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/bumperring.webp">
+      <Filter>assets</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/bumperskirt.webp">
+      <Filter>assets</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/editor/ball.png">
+      <Filter>assets\editor</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/editor/bumper.png">
+      <Filter>assets\editor</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/editor/decal.png">
+      <Filter>assets\editor</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/editor/flasher.png">
+      <Filter>assets\editor</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/editor/flipper.png">
+      <Filter>assets\editor</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/editor/gate.png">
+      <Filter>assets\editor</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/editor/kicker.png">
+      <Filter>assets\editor</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/editor/light.png">
+      <Filter>assets\editor</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/editor/lightseq.png">
+      <Filter>assets\editor</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/editor/plunger.png">
+      <Filter>assets\editor</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/editor/primitive.png">
+      <Filter>assets\editor</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/editor/ramp.png">
+      <Filter>assets\editor</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/editor/reel.png">
+      <Filter>assets\editor</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/editor/refimage.png">
+      <Filter>assets\editor</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/editor/rubber.png">
+      <Filter>assets\editor</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/editor/spinner.png">
+      <Filter>assets\editor</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/editor/target.png">
+      <Filter>assets\editor</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/editor/textbox.png">
+      <Filter>assets\editor</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/editor/timer.png">
+      <Filter>assets\editor</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/editor/trigger.png">
+      <Filter>assets\editor</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/editor/wall.png">
+      <Filter>assets\editor</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/envmap.webp">
+      <Filter>assets</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/kickerCup.webp">
+      <Filter>assets</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/kickerHoleWood.webp">
+      <Filter>assets</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/kickerWilliams.webp">
+      <Filter>assets</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/kickerGottlieb.webp">
+      <Filter>assets</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/assets/kickerT1.webp">
+      <Filter>assets</Filter>
+    </Image>
+    <None Include="$(SolutionDir)/../../src/assets/blankTable.vpz">
+      <Filter>assets</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/assets/exampleTable.vpz">
+      <Filter>assets</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/assets/strippedTable.vpz">
+      <Filter>assets</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/assets/lightSeqTable.vpz">
+      <Filter>assets</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/assets/TableSizes.csv">
+      <Filter>assets</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/6803.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/ALI.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/alving.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/antar.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/Atari.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/Atari1.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/Atari1b.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/Atari2.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/B2B.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/B2Bcollision.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/b2s.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/Bally.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/BallyG.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/capcom.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/Class1812.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/controller.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/core.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/de.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/de2.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/FPVPX.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/GamePlan.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/gts1.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/gts3.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/Hankin.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/idsa.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/inder.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/inder_atleta.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/inder_centaur.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/inder_skateboard.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/ironballs.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/joctronic.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/juegos.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/juegos2.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/jvh.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/lancelot.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/LTD.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/LTD3.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/LTD4a.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/LTDPecmen.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/mac.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/mrgame.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/NudgePlugIn_blur2NoAccel.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/NudgePlugIn_blurNoAccel.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/NudgePlugIn_mjrAccelAndTilt.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/NudgePlugIn_robBlurNoAccel.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/NudgePlugIn_robNoAccel.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/nuova.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/p2k.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/PDB.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/peyper.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/pinheck.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/Play1.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/Play2.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/Play4.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/playbar.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/s4.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/s6.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/s7.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/s8_StillCrazy.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/s11.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/sam.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/sega.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/sega2.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/sleic.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/solarwars.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/spinball.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/stern.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/sys80.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/taito.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/tecnoplay.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/UltraDMD_Options.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/vbsdoc_outdated.html">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/VPMKeys.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/WPC.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/wpc_ph.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/zac.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/zac1.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/zac2.vbs">
+      <Filter>scripts</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/scripts/zacproto.vbs">
+      <Filter>scripts</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/chevron.bmp">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/logo.bmp">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/pause.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/play.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/script.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/step.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/table.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/toolbar.bmp">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/vpinball.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/backglass.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/bumper.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/decal.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/flasher.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/flipper.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/gate.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/kicker.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/light.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/lightseq.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/magnify.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/options.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/plunger.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/primitive.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/ramp.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/reel.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/rubber.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/select.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/spinner.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/target.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/textbox.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/timer.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/trigger.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/wall.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/SDbottom.bmp">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/SDcenter.bmp">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/SDleft.bmp">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/SDmiddle.bmp">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/SDright.bmp">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/SDtop.bmp">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/add.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/assign.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/ball.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/expandcolapse.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/layerIcons16.bmp">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/layerIcons32.bmp">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/remove.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/layers.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/toolbar.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/camera.ico">
+      <Filter>ui\win\res</Filter>
+    </Image>
+    <Image Include="$(SolutionDir)/../../src/ui/win/res/PlayWarning.bmp">
+      <Filter>ui\win\res</Filter>
+    </Image>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/vpinball.rgs">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/hittarget.rgs">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/ball.cur">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/ball.rgs">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/bumper.cur">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/bumper.rgs">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/decal.cur">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/dispreel.cur">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/dispreel.rgs">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/flasher.cur">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/flasher.rgs">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/flipper.cur">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/flipper.rgs">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/gate.cur">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/gate.rgs">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/kicker.cur">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/kicker.rgs">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/light.cur">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/light.rgs">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/lightseq.cur">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/lightseq.rgs">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/magnify.cur">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/pieventhandler.rgs">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/plunger.cur">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/plunger.rgs">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/primitive.cur">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/primitive.rgs">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/ramp.cur">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/ramp.rgs">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/rubber.cur">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/rubber.rgs">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/spinner.cur">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/spinner.rgs">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/surface.rgs">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/target.cur">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/textbox.cur">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/textbox.rgs">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/timer.cur">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/timer.rgs">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/trigger.cur">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/trigger.rgs">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/wall.cur">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/SplitH.cur">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/ui/win/res/SplitV.cur">
+      <Filter>ui\win\res</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/ball_shadows.sh">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/bgfx_shader.sh">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/common.sh">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_ball.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_ball_debug.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_ball_trail.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_basic.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_classic_light.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_decal.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_dmd.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_display.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_flasher.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_imgui.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_light.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_pp_ao.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_pp_ao_display.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_pp_bilateral_cas.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_pp_bloom.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_pp_blur.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_pp_cas.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_pp_copy.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_pp_copy_depth.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_pp_dlaa.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_pp_dlaa_edge.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_pp_faaa.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_pp_fxaa.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_pp_mirror.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_pp_motionblur.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_pp_nfaa.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_pp_smaa_BlendingWeightCalculation.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_pp_smaa_EdgeDetection.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_pp_smaa_NeighborhoodBlending.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_pp_ssao.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_pp_ssr.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_pp_stereo.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_pp_tonemap.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/fs_unshaded.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/material.sh">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/SMAA.hlsl">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/SMAA.sh">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/shaders.cmake">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/varying.def.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/vs_ball.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/vs_ball_raycast.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/vs_ball_trail.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/vs_basic.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/vs_dmd.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/vs_flasher.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/vs_imgui.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/vs_light.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/vs_postprocess.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/vs_pp_smaa_BlendingWeightCalculation.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/vs_pp_smaa_EdgeDetection.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/vs_pp_smaa_NeighborhoodBlending.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/bgfx/vs_vr_mask.sc">
+      <Filter>shaders\bgfx</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/BasicShader.glfx">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/BallShader.glfx">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/BallShadows.fxh">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/ClassicLightShader.glfx">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/DMDShader.glfx">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/FAAA.fxh">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/FBShader.glfx">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/FBShader.fxh">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/FXAAStereoAO.fxh">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/FlasherShader.glfx">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/FXAAStereoAO_GL.fxh">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/Helpers.fxh">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/Material.fxh">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/Material_GL.fxh">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/LightShader.glfx">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/SMAA.glfx">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/SMAA.fxh">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/SSR.fxh">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/SSR_GL.fxh">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/Stereo.fxh">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/StereoShader.glfx">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </None>
+    <None Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/UIShader.glfx">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/BallShader.hlsl">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </FxCompile>
+    <FxCompile Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/BasicShader.hlsl">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </FxCompile>
+    <FxCompile Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/DMDShader.hlsl">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </FxCompile>
+    <FxCompile Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/FBShader.hlsl">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </FxCompile>
+    <FxCompile Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/FlasherShader.hlsl">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </FxCompile>
+    <FxCompile Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/LightShader.hlsl">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </FxCompile>
+    <FxCompile Include="$(SolutionDir)/../../src/shaders/hlsl_glsl/UIShader.hlsl">
+      <Filter>shaders\hlsl_glsl</Filter>
+    </FxCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <Midl Include="$(SolutionDir)/../../src/core/vpinball.idl">
+      <Filter>core</Filter>
+    </Midl>
+  </ItemGroup>
+  <ItemGroup>
+    <Natvis Include="$(SolutionDir)/../../make/vpinball.natvis">
+      <Filter>utils</Filter>
+    </Natvis>
+  </ItemGroup>
+</Project>

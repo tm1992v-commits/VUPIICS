@@ -1,0 +1,84 @@
+// license:GPLv3+
+
+// Definition of the Timer class
+
+#pragma once
+
+#include "core/resourceid.h"
+#include "physics/hittimer.h"
+#include "physics/hitable.h"
+#include "utils/eventproxy.h"
+#include "utils/fileio.h"
+#include "parts/pintable.h"
+
+class TimerData final
+{
+public:
+   Vertex2D m_v;
+};
+
+class Timer :
+   public CComObjectRootEx<CComSingleThreadModel>,
+   public IDispatchImpl<ITimer, &IID_ITimer, &LIBID_VPinballLib>,
+   //public ISupportErrorInfo,
+   //public CComObjectRoot,
+   public CComCoClass<Timer, &CLSID_Timer>,
+   //public CComCoClass<Flipper, &CLSID_Flipper>,
+   //public IDispatchImpl<IFlipper, &IID_IFlipper, &LIBID_VPinballLib>,
+   public IConnectionPointContainerImpl<Timer>,
+   public IProvideClassInfo2Impl<&CLSID_Timer, &DIID_ITimerEvents, &LIBID_VPinballLib>,
+   public EventProxy<Timer, &DIID_ITimerEvents>,
+   public IEditable,
+   public IScriptable,
+   //public IHitable, // FIXME implement UI picking
+   public IFireEvents
+{
+public:
+#ifdef VPX_MANUAL_SCRIPT_DISPATCH
+   STDMETHOD(GetIDsOfNames)(REFIID /*riid*/, LPOLESTR* rgszNames, UINT cNames, LCID lcid,DISPID* rgDispId);
+   STDMETHOD(Invoke)(DISPID dispIdMember, REFIID /*riid*/, LCID lcid, WORD wFlags, DISPPARAMS* pDispParams, VARIANT* pVarResult, EXCEPINFO* pExcepInfo, UINT* puArgErr);
+   STDMETHOD(GetDocumentation)(MEMBERID index, BSTR *pBstrName, BSTR *pBstrDocString, DWORD *pdwHelpContext, BSTR *pBstrHelpFile);
+   HRESULT FireDispID(const DISPID dispid, DISPPARAMS * const pdispparams) final;
+#endif
+   Timer() { }
+   virtual ~Timer();
+
+   //HRESULT Init(PinTable * const ptable, const float x, const float y);
+
+   BEGIN_COM_MAP(Timer)
+      COM_INTERFACE_ENTRY(IDispatch)
+      COM_INTERFACE_ENTRY(ITimer)
+      //COM_INTERFACE_ENTRY(ISupportErrorInfo)
+      COM_INTERFACE_ENTRY_IMPL(IConnectionPointContainer)
+      COM_INTERFACE_ENTRY(IProvideClassInfo)
+      COM_INTERFACE_ENTRY(IProvideClassInfo2)
+   END_COM_MAP()
+
+   BEGIN_CONNECTION_POINT_MAP(Timer)
+      CONNECTION_POINT_ENTRY(DIID_ITimerEvents)
+   END_CONNECTION_POINT_MAP()
+
+   void Translate(const Vertex2D &offset) final;
+   // Multi-object manipulation
+   Vertex2D GetCenter() const final;
+
+   void WriteRegDefaults() final;
+
+   STANDARD_EDITABLE_DECLARES_NO_RENDERABLE_NO_HITABLE(Timer, eItemTimer, TIMER)
+
+   //DECLARE_NOT_AGGREGATABLE(Timer)
+   // Remove the comment from the line above if you don't want your object to
+   // support aggregation.
+
+   DECLARE_REGISTRY_RESOURCEID(IDR_TIMER)
+   // ISupportsErrorInfo
+   STDMETHOD(InterfaceSupportsErrorInfo)(REFIID riid);
+
+   // ITimer
+   STDMETHOD(get_Interval)(/*[out, retval]*/ LONG *pVal) { return get_TimerInterval(pVal); }
+   STDMETHOD(put_Interval)(/*[in]*/ LONG newVal) { return put_TimerInterval(newVal); }
+   STDMETHOD(get_Enabled)(/*[out, retval]*/ VARIANT_BOOL *pVal) { return get_TimerEnabled(pVal); }
+   STDMETHOD(put_Enabled)(/*[in]*/ VARIANT_BOOL newVal) { return put_TimerEnabled(newVal); }
+
+   TimerData m_d;
+};

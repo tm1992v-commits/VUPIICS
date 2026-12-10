@@ -1,0 +1,232 @@
+# plugin CMake file to be included in main project CMakelists
+
+# --- FlexDMD plugin ---
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_C_STANDARD 99)
+
+set(BUILD_LIBS_DIR "${CMAKE_SOURCE_DIR}/third-party/build-libs/${PLATFORM}-${ARCH}")
+set(RUNTIME_LIBS_DIR "${CMAKE_SOURCE_DIR}/third-party/runtime-libs/${PLATFORM}-${ARCH}")
+
+set(FLEXDMD_PLUGIN_SOURCES
+   plugins/flexdmd/common.cpp
+   plugins/flexdmd/FlexDMD.cpp
+   plugins/flexdmd/FlexDMDPlugin.cpp
+   plugins/flexdmd/SurfaceGraphics.cpp
+   plugins/flexdmd/UltraDMD.cpp
+   plugins/flexdmd/actors/Actor.cpp
+   plugins/flexdmd/actors/AnimatedActor.cpp
+   plugins/flexdmd/actors/FadeOverlay.cpp
+   plugins/flexdmd/actors/Frame.cpp
+   plugins/flexdmd/actors/GIFImage.cpp
+   plugins/flexdmd/actors/Label.cpp
+   plugins/flexdmd/actors/Group.cpp
+   plugins/flexdmd/actors/Image.cpp
+   plugins/flexdmd/actors/ImageSequence.cpp
+   plugins/flexdmd/actors/ScoreBoard.cpp
+   plugins/flexdmd/actors/Video.cpp
+   plugins/flexdmd/bmfonts/BitmapFont.cpp
+   plugins/flexdmd/resources/AssetManager.cpp
+   plugins/flexdmd/resources/AssetSrc.cpp
+   plugins/flexdmd/resources/AdditiveFilter.cpp
+   plugins/flexdmd/resources/Bitmap.cpp
+   plugins/flexdmd/resources/BitmapFilter.cpp
+   plugins/flexdmd/resources/DotFilter.cpp
+   plugins/flexdmd/resources/Font.cpp
+   plugins/flexdmd/resources/PadFilter.cpp
+   plugins/flexdmd/resources/RegionFilter.cpp
+   plugins/flexdmd/resources/VPXFile.cpp
+   plugins/flexdmd/scenes/BackgroundScene.cpp
+   plugins/flexdmd/scenes/Scene.cpp
+   plugins/flexdmd/scenes/ScrollingCreditsScene.cpp
+   plugins/flexdmd/scenes/Sequence.cpp
+   plugins/flexdmd/scenes/SingleLineScene.cpp
+   plugins/flexdmd/scenes/TwoLineScene.cpp
+
+   plugins/plugins/ColorSpace.h
+   plugins/flexdmd/common.h
+   plugins/flexdmd/FlexDMD.h
+   plugins/flexdmd/SurfaceGraphics.h
+   plugins/flexdmd/UltraDMD.h
+   plugins/flexdmd/actors/Actor.h
+   plugins/flexdmd/actors/Actions.h
+   plugins/flexdmd/actors/Tween.h
+   plugins/flexdmd/actors/AnimatedActor.h
+   plugins/flexdmd/actors/FadeOverlay.h
+   plugins/flexdmd/actors/Frame.h
+   plugins/flexdmd/actors/GIFImage.h
+   plugins/flexdmd/actors/Group.h
+   plugins/flexdmd/actors/Image.h
+   plugins/flexdmd/actors/ImageSequence.h
+   plugins/flexdmd/actors/Label.h
+   plugins/flexdmd/actors/Layout.h
+   plugins/flexdmd/actors/ScoreBoard.h
+   plugins/flexdmd/actors/Video.h
+   plugins/flexdmd/bmfonts/BitmapFont.h
+   plugins/flexdmd/bmfonts/Character.h
+   plugins/flexdmd/bmfonts/Kerning.h
+   plugins/flexdmd/bmfonts/Page.h
+   plugins/flexdmd/resources/AssetManager.h
+   plugins/flexdmd/resources/AssetSrc.h
+   plugins/flexdmd/resources/Bitmap.h
+   plugins/flexdmd/resources/AdditiveFilter.h
+   plugins/flexdmd/resources/BitmapFilter.h
+   plugins/flexdmd/resources/DotFilter.h
+   plugins/flexdmd/resources/Font.h
+   plugins/flexdmd/resources/PadFilter.h
+   plugins/flexdmd/resources/RegionFilter.h
+   plugins/flexdmd/resources/ResourceDef.h
+   plugins/flexdmd/resources/VPXFile.h
+   plugins/flexdmd/scenes/AnimationType.h
+   plugins/flexdmd/scenes/BackgroundScene.h
+   plugins/flexdmd/scenes/Scene.h
+   plugins/flexdmd/scenes/ScrollingCreditsScene.h
+   plugins/flexdmd/scenes/Sequence.h
+   plugins/flexdmd/scenes/SingleLineScene.h
+   plugins/flexdmd/scenes/TwoLineScene.h
+
+   ${CMAKE_SOURCE_DIR}/third-party/include/pole/pole.cpp
+   ${CMAKE_SOURCE_DIR}/third-party/include/pole/pole.h
+)
+
+if(BUILD_SHARED)
+   add_library(FlexDMDPlugin MODULE ${FLEXDMD_PLUGIN_SOURCES})
+
+   target_include_directories(FlexDMDPlugin PUBLIC
+      ${CMAKE_SOURCE_DIR}/third-party/include
+      plugins
+      plugins/flexdmd
+   )
+
+   if(NOT (PLATFORM STREQUAL "windows" OR PLATFORM STREQUAL "windows-mingw"))
+      target_compile_definitions(FlexDMDPlugin PRIVATE
+         "__forceinline=__attribute__((always_inline)) inline"
+      )
+   endif()
+
+   if(PLATFORM STREQUAL "windows" OR PLATFORM STREQUAL "windows-mingw")
+      if(MSVC)
+         set_target_properties(FlexDMDPlugin PROPERTIES
+            MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>"
+         )
+         set(OPT_COMMON
+            /Ob2
+            /O2
+            /Oi
+            /fp:fast
+            /fp:except-
+            /Ot
+            /GF
+            /GS-
+            /Gy
+            /GR
+            /Oy
+            /GT
+            /GL
+            /w44005
+            /Zc:__cplusplus
+            /std:c++20
+            $<$<NOT:$<STREQUAL:${ARCH},x64>>:/arch:SSE2>
+         )
+         target_compile_options(FlexDMDPlugin PUBLIC
+            $<$<CONFIG:Release>:$<$<COMPILE_LANGUAGE:CXX>:${OPT_COMMON}>>
+            $<$<CONFIG:Release>:$<$<COMPILE_LANGUAGE:C>:${OPT_COMMON}>>
+         )
+         target_link_options(FlexDMDPlugin PUBLIC
+            $<$<CONFIG:Release>:/INCREMENTAL:NO>
+            $<$<CONFIG:Release>:/OPT:REF>
+            $<$<CONFIG:Release>:/OPT:ICF>
+            $<$<CONFIG:Release>:/LTCG>
+            /SAFESEH:NO
+         )
+      endif()
+      target_link_directories(FlexDMDPlugin PUBLIC ${BUILD_LIBS_DIR} ${RUNTIME_LIBS_DIR})
+      set_target_properties(FlexDMDPlugin PROPERTIES
+         PREFIX ""
+         OUTPUT_NAME "$<IF:$<STREQUAL:${ARCH},x64>,plugin-flexdmd64,plugin-flexdmd>"
+      )
+      target_link_libraries(FlexDMDPlugin
+         $<IF:$<STREQUAL:${ARCH},x64>,SDL364,SDL3>
+         $<IF:$<STREQUAL:${ARCH},x64>,SDL3_image64,SDL3_image>
+      )
+   else()
+      set_target_properties(FlexDMDPlugin PROPERTIES
+         PREFIX ""
+         OUTPUT_NAME "plugin-flexdmd"
+      )
+      if(PLATFORM STREQUAL "macos")
+         set_target_properties(FlexDMDPlugin PROPERTIES
+            SUFFIX ".dylib"
+         )
+      endif()
+      target_link_directories(FlexDMDPlugin PUBLIC
+         ${RUNTIME_LIBS_DIR}
+      )
+      target_link_libraries(FlexDMDPlugin PUBLIC
+         SDL3
+         SDL3_image
+      )
+   endif()
+
+   set_target_properties(FlexDMDPlugin PROPERTIES
+      LIBRARY_OUTPUT_DIRECTORY "${PLUGINS_DIR}/flexdmd"
+   )
+
+   add_custom_command(TARGET FlexDMDPlugin POST_BUILD
+      COMMAND "${CMAKE_COMMAND}" -E copy "${CMAKE_SOURCE_DIR}/plugins/flexdmd/plugin.cfg" "${PLUGINS_DIR}/flexdmd/plugin.cfg"
+      COMMAND "${CMAKE_COMMAND}" -E copy_directory ${CMAKE_SOURCE_DIR}/plugins/flexdmd/assets "${PLUGINS_DIR}/flexdmd/assets"
+   )
+
+   if(POST_BUILD_COPY_EXT_LIBS)
+      if(PLATFORM STREQUAL "windows")
+         if (ARCH STREQUAL "x64")
+            add_custom_command(TARGET FlexDMDPlugin POST_BUILD
+               COMMAND "${CMAKE_COMMAND}" -E copy "${RUNTIME_LIBS_DIR}/SDL3_image64.dll" "${PLUGINS_DIR}/flexdmd/SDL3_image64.dll"
+            )
+         elseif (ARCH STREQUAL "x86")
+            add_custom_command(TARGET FlexDMDPlugin POST_BUILD
+               COMMAND "${CMAKE_COMMAND}" -E copy "${RUNTIME_LIBS_DIR}/SDL3_image.dll" "${PLUGINS_DIR}/flexdmd/SDL3_image.dll"
+            )
+         endif()
+      elseif(PLATFORM STREQUAL "windows-mingw")
+         add_custom_command(TARGET FlexDMDPlugin POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" -E copy "${RUNTIME_LIBS_DIR}/SDL3_image64.dll" "${PLUGINS_DIR}/flexdmd/SDL3_image64.dll"
+         )
+      elseif(PLATFORM STREQUAL "linux")
+         add_custom_command(TARGET FlexDMDPlugin POST_BUILD
+            COMMAND cp -a "${RUNTIME_LIBS_DIR}/libSDL3.so" "${PLUGINS_DIR}/flexdmd/"
+            COMMAND cp -a "${RUNTIME_LIBS_DIR}/libSDL3.so.*" "${PLUGINS_DIR}/flexdmd/"
+            COMMAND cp -a "${RUNTIME_LIBS_DIR}/libSDL3_image.so" "${PLUGINS_DIR}/flexdmd/"
+            COMMAND cp -a "${RUNTIME_LIBS_DIR}/libSDL3_image.so.*" "${PLUGINS_DIR}/flexdmd/"
+         )
+      endif()
+   endif()
+endif()
+
+if(BUILD_STATIC)
+   add_compile_options(-fPIC)
+
+   add_library(FlexDMDPlugin STATIC ${FLEXDMD_PLUGIN_SOURCES})
+
+   target_include_directories(FlexDMDPlugin PUBLIC
+      ${CMAKE_SOURCE_DIR}/third-party/include
+      plugins
+      plugins/flexdmd
+   )
+
+   target_compile_definitions(FlexDMDPlugin PRIVATE
+      "__forceinline=__attribute__((always_inline)) inline"
+   )
+
+   set_target_properties(FlexDMDPlugin PROPERTIES
+      PREFIX ""
+      OUTPUT_NAME "plugin-flexdmd"
+   )
+   target_link_directories(FlexDMDPlugin PUBLIC
+      ${RUNTIME_LIBS_DIR}
+   )
+   target_link_libraries(FlexDMDPlugin PUBLIC
+      SDL3
+      SDL3_image
+   )
+endif()

@@ -1,0 +1,3226 @@
+// license:GPLv3+
+
+#include "core/stdafx.h"
+#include "renderer/Renderer.h"
+#include "renderer/FramesShown.h"
+
+#include "math/matrix.h"
+#include "parts/Collection.h"
+#include "utils/denormals.h"
+
+#ifdef _MSC_VER
+#include "dwmapi.h"
+#pragma comment(lib, "Dwmapi.lib")
+#endif
+
+#include <thread>
+
+#ifdef __LIBVPINBALL__
+#ifdef __APPLE__
+#include <pthread.h>
+#include <sys/qos.h>
+#endif
+#endif
+
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#include <emscripten/threading.h>
+#endif
+
+#if !defined(DISABLE_FORCE_NVIDIA_OPTIMUS) && defined(ENABLE_DX9)
+#include "nvapi/nvapi.h"
+#endif
+
+#include "RenderDevice.h"
+#include "renderer/Export2D.h"
+#include "RenderCommand.h"
+#include "Shader.h"
+#include "VRDevice.h"
+#include "renderer/AreaTex.h"
+#include "renderer/SearchTex.h"
+
+#if defined(ENABLE_BGFX)
+#if defined(__STANDALONE__) && !defined(_MSC_VER) // wine's headers (non MSVC standalone builds) define _WIN64 on any 64 bit target
+#pragma push_macro("_WIN64")
+#undef _WIN64
+#endif
+#include <bx/platform.h>
+#include <bx/string.h>
+#include <bgfx/bgfx.h>
+#include <bimg/bimg.h>
+#if defined(__STANDALONE__) && !defined(_MSC_VER)
+#pragma pop_macro("_WIN64")
+#endif
+
+#elif defined(ENABLE_OPENGL)
+#include "typedefs3D.h"
+#include "TextureManager.h"
+
+#elif defined(ENABLE_DX9)
+#include "parts/Material.h"
+#endif
+
+#ifdef __LIBVPINBALL__
+#include "lib/src/VPinballLib.h"
+#endif
+
+// MSVC Concurrency Viewer support (requires to add the MSVC Concurrency SDK to the project)
+//#define MSVC_CONCURRENCY_VIEWER
+#ifdef MSVC_CONCURRENCY_VIEWER
+#include <cvmarkersobj.h>
+using namespace Concurrency::diagnostic;
+marker_series series;
+#define BEGIN_SPAN(name, label) span* name = new span(series, 1, _T(label));
+#define END_SPAN(name) delete name;
+#else
+#define BEGIN_SPAN(name, label)
+#define END_SPAN(name)
+#endif
+
+#if BX_PLATFORM_WINDOWS
+#include "PresentMon/PresentMonProvider.h"
+#include "PresentMon/PresentMonProvider.cpp"
+#endif
+
+// Define to 1 to get full BGFX log in debug build
+#define LOG_BGFX 0
+
+
+
+////////////////////////////////////////////////////////////////////
+
+#if defined(ENABLE_BGFX)
+void RenderDevice::tBGFXCallback::fatal(const char* _filePath, uint16_t _line, bgfx::Fatal::Enum _code, const char* _str)
+{
+   PLOGE << _filePath << ':' << _line << "BGFX FATAL " << _code << ": " << _str;
+   if (bgfx::Fatal::DebugCheck == _code)
+      bx::debugBreak();
+   else
+      abort();
+}
+
+void RenderDevice::tBGFXCallback::traceVargs(const char* _filePath, uint16_t _line, const char* _format, va_list _argList)
+{
+#if LOG_BGFX
+   char temp[2048];
+   char* out = temp;
+   va_list argListCopy;
+   va_copy(argListCopy, _argList);
+   int32_t len = bx::snprintf(out, std::size(temp), "%s (%d): ", _filePath, _line);
+   int32_t total = len + bx::vsnprintf(out + len, std::size(temp) - len, _format, argListCopy);
+   va_end(argListCopy);
+   if ((int32_t)std::size(temp) < total)
+   {
+      out = (char*)alloca(total + 1);
+      bx::memCopy(out, temp, len);
+      bx::vsnprintf(out + len, total - len, _format, _argList);
+   }
+   out[total] = '\0';
+   bx::debugOutput(out);
+   if (total > 0 && out[total - 1] == '\n')
+      out[total - 1] = '\0';
+   PLOGI << out;
+#endif
+}
+
+void RenderDevice::tBGFXCallback::screenShot(
+   const char* _filePath, uint32_t _width, uint32_t _height, uint32_t _pitch, bgfx::TextureFormat::Enum _format, const void* _data, uint32_t _size, bool _yflip)
+{
+   m_rd.OnScreenshotCaptured(_filePath, _width, _height, _pitch, _format, _data, _size, _yflip);
+}
+
+void RenderDevice::OnScreenshotCaptured(const char* _filePath, uint32_t _width, uint32_t _height, uint32_t _pitch, bgfx::TextureFormat::Enum _format, const void* _data, uint32_t _size, bool _yflip)
+{
+   // Note that BGFX has a few bugs regarding screenshots:
+   // - DX11 applies an image swizzle to BGRA (like the doc state) but not accounting for the real backbuffer format, hence failing on anything but a RGBA backbuffer (for example HDR)
+   // - DX12 does not implement the framebuffer selection and always captures from the base swapchain and returns data on the swapchain format
+   // - Metal implements per-window framebuffer selection and returns data on the (per-window) swapchain format
+   // - OpenGL & Vulkan seems to be ok (always returning 4 byte BGRA, eventually after conversion if backbuffer format is not BGRA)
+   std::function<void(bool)> callback;
+   bool fireCallback = false;
+   bool callbackSuccess = false;
+   {
+      // The screenshot state is concurrently written by the logic thread in CaptureScreenshot
+      std::lock_guard lock(m_screenshotMutex);
+
+      const std::filesystem::path path = PathFromUTF8(_filePath); // Screenshot requests pass the file name as UTF-8
+      int index = -1;
+      for (int i = 0; i < (int)m_screenshotFilename.size(); i++)
+         if (m_screenshotFilename[i] == path)
+         {
+            index = i;
+            break;
+         }
+      // Drop stale/duplicate captures that are no longer pending (e.g. a late delivery of a request
+      // that was already re-issued by the timeout path), instead of saving them again or double-firing.
+      if (index < 0)
+         return;
+      m_screenshotFilename.erase(m_screenshotFilename.begin() + index);
+      // Keep the window list in sync so that each entry still maps to its capture file (used by the request loop, notably for capture retries)
+      if (index < (int)m_screenshotWindow.size())
+         m_screenshotWindow.erase(m_screenshotWindow.begin() + index);
+
+      bool success = false;
+      if (auto tex = BaseTexture::Create(_width, _height, BaseTexture::SRGBA); tex)
+      {
+         switch (_format)
+         {
+         case bgfx::TextureFormat::RGBA8:
+            if (_pitch == _width * 4)
+               memcpy(tex->data(), _data, _size);
+            else
+            {
+               for (unsigned int i = 0; i < _height; i++)
+                  bx::memCopy(static_cast<uint8_t*>(tex->data()) + i * (_width * 4), static_cast<const uint8_t*>(_data) + i * _pitch, _width * 4);
+            }
+            success = true;
+            break;
+
+         case bgfx::TextureFormat::BGRA8:
+            if (_pitch == _width * 4)
+               copy_bgra_rgba<false>(static_cast<uint32_t*>(tex->data()), static_cast<const uint32_t*>(_data), (size_t)_width * _height);
+            else
+            {
+               for (unsigned int i = 0; i < _height; i++)
+               {
+                  const uint32_t* src = reinterpret_cast<const uint32_t*>(static_cast<const uint8_t*>(_data) + i * _pitch);
+                  uint32_t* dst = static_cast<uint32_t*>(tex->data()) + i * _width;
+                  copy_bgra_rgba<false>(dst, src, _width);
+               }
+            }
+            success = true;
+            break;
+
+         case bgfx::TextureFormat::RGB8: // Unsupported yet
+         default: // HDR, ... are not supported either
+            break;
+         }
+
+         if (success)
+         {
+            if (_yflip)
+               tex->FlipY();
+            success = tex->Save(path);
+         }
+      }
+      m_screenshotSuccess &= success;
+      if (m_screenshotFilename.empty())
+      {
+         // Release the request state to stop the render thread request loop (window list and retry countdown)
+         m_screenshotWindow.clear();
+         m_screenshotFrameDelay = 0;
+         fireCallback = true;
+         callbackSuccess = m_screenshotSuccess;
+         callback = m_screenshotCallback;
+      }
+   }
+   // Fire outside the lock: the callback may take other locks (e.g. the capture mutex) or re-enter CaptureScreenshot
+   if (fireCallback)
+      callback(callbackSuccess);
+}
+
+bgfx::TextureFormat::Enum RenderDevice::SelectBackBufferFormat(const VPX::Window* wnd, bgfx::TextureFormat::Enum defaultFormat, bool allowHDR10) const
+{
+   // If we already have a backbuffer on this display, use the same format (it seems to cause issues on Linux otherwise, and the selection process should lead to the same result anyway)
+   SDL_DisplayID displayId = SDL_GetDisplayForWindow(wnd->GetCore());
+   for (const VPX::Window* existingWnd : m_outputWnd)
+   {
+      if (existingWnd == nullptr || existingWnd == wnd || existingWnd->GetBackBuffer() == nullptr)
+         continue;
+      if (SDL_DisplayID existingDisplayId = SDL_GetDisplayForWindow(existingWnd->GetCore()); existingDisplayId == displayId)
+      {
+         return existingWnd->GetBackBuffer()->GetCoreColorFormat();
+      }
+   }
+
+   // Use the display format as a default if no default is provided
+   if (defaultFormat == bgfx::TextureFormat::Count)
+   {
+      const SDL_DisplayMode* displayMode = displayId == 0 ? nullptr : SDL_GetDesktopDisplayMode(displayId);
+      if (displayMode)
+      {
+         switch (displayMode->format)
+         {
+         case SDL_PIXELFORMAT_RGB24: defaultFormat = bgfx::TextureFormat::RGB8; break;
+         case SDL_PIXELFORMAT_BGR24: defaultFormat = bgfx::TextureFormat::RGB8; break;
+         case SDL_PIXELFORMAT_XRGB8888: defaultFormat = bgfx::TextureFormat::RGBA8; break;
+         case SDL_PIXELFORMAT_RGBX8888: defaultFormat = bgfx::TextureFormat::RGBA8; break;
+         case SDL_PIXELFORMAT_XBGR8888: defaultFormat = bgfx::TextureFormat::BGRA8; break;
+         case SDL_PIXELFORMAT_BGRX8888: defaultFormat = bgfx::TextureFormat::BGRA8; break;
+         case SDL_PIXELFORMAT_ARGB8888: defaultFormat = bgfx::TextureFormat::RGBA8; break;
+         case SDL_PIXELFORMAT_RGBA8888: defaultFormat = bgfx::TextureFormat::RGBA8; break;
+         case SDL_PIXELFORMAT_ABGR8888: defaultFormat = bgfx::TextureFormat::BGRA8; break;
+         case SDL_PIXELFORMAT_BGRA8888: defaultFormat = bgfx::TextureFormat::BGRA8; break;
+         case SDL_PIXELFORMAT_RGB565: defaultFormat = bgfx::TextureFormat::R5G6B5; break;
+         case SDL_PIXELFORMAT_BGR565: defaultFormat = bgfx::TextureFormat::B5G6R5; break;
+         case SDL_PIXELFORMAT_ABGR1555: defaultFormat = bgfx::TextureFormat::BGR5A1; break;
+         case SDL_PIXELFORMAT_BGRA5551: defaultFormat = bgfx::TextureFormat::BGR5A1; break;
+         case SDL_PIXELFORMAT_ARGB1555: defaultFormat = bgfx::TextureFormat::RGB5A1; break;
+         case SDL_PIXELFORMAT_RGBA5551: defaultFormat = bgfx::TextureFormat::RGB5A1; break;
+         case SDL_PIXELFORMAT_XRGB2101010: defaultFormat = allowHDR10 ? bgfx::TextureFormat::RGB10A2 : bgfx::TextureFormat::RGBA8; break;
+         case SDL_PIXELFORMAT_ARGB2101010: defaultFormat = allowHDR10 ? bgfx::TextureFormat::RGB10A2 : bgfx::TextureFormat::RGBA8; break;
+         case SDL_PIXELFORMAT_XBGR2101010: defaultFormat = allowHDR10 ? bgfx::TextureFormat::RGB10A2 : bgfx::TextureFormat::BGRA8; break;
+         case SDL_PIXELFORMAT_ABGR2101010: defaultFormat = allowHDR10 ? bgfx::TextureFormat::RGB10A2 : bgfx::TextureFormat::BGRA8; break;
+         default:
+            PLOGE << "Unsupported SDL pixel format encountered: " << SDL_GetPixelFormatName(displayMode->format);
+            defaultFormat = bgfx::TextureFormat::RGBA8;
+            break;
+         }
+      }
+      else
+      {
+         PLOGE << "SDL failed to gather the screen back buffer format, defaulting to RGBA8 for " << SDL_GetWindowTitle(wnd->GetCore());
+         defaultFormat = bgfx::TextureFormat::RGBA8;
+      }
+   }
+
+   // Search and select in the list of texture format that can be used as a backbuffer target
+   bgfx::TextureFormat::Enum selectedFormat = bgfx::TextureFormat::RGBA8;
+   int colorSelect = INT_MIN;
+   for (int i = 0; i < bgfx::TextureFormat::Count; i++)
+   {
+      if ((bgfx::getCaps()->formats[i] & BGFX_CAPS_FORMAT_TEXTURE_BACKBUFFER) != 0)
+      {
+         auto fmt = bimg::TextureFormat::Enum(i);
+         if (bimg::isColor(fmt))
+         {
+            int heuristic = 0;
+            // Search for a standard default 24 or 32 bit format (BGRA8 / RGBA8)
+            heuristic += bimg::getBitsPerPixel(fmt) == 24 ? 10 : 0;
+            heuristic += bimg::getBitsPerPixel(fmt) == 32 ? 100 : 0;
+            heuristic += bgfx::TextureFormat::Enum(fmt) == defaultFormat ? 200: 0; // To avoid switching uselessly, and to favor display format
+            heuristic += bimg::isCompressed(fmt) ? -1000 : 0;
+            heuristic += bimg::isFloat(fmt) ? -1000 : 0;
+#if defined(__ANDROID__)
+            // Temporary: prefer RGBA8 over BGRA8 as some Android drivers reject BGRA8 Vulkan swapchains,
+            // until the swapchain format is negotiated against vkGetPhysicalDeviceSurfaceFormatsKHR in bgfx
+            heuristic += fmt == bimg::TextureFormat::RGBA8 ? 1 : 0;
+#endif
+            if (allowHDR10) // This needs a display that support RGB10A2 backbuffer and the HDR10 colorspace (see DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020)
+               heuristic += fmt == bimg::TextureFormat::RGB10A2 ? 50000 : 0;
+            // Note that RGB16F is not supported as BGFX does not report the swapchain capability (see DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709) and we don't have a tonemapper for this colorspace
+            //if (allowHDR16F) heuristic += fmt == bimg::TextureFormat::RGBA16F ? 50000 : 0; 
+            if (heuristic > colorSelect)
+            {
+               colorSelect = heuristic;
+               selectedFormat = bgfx::TextureFormat::Enum(fmt);
+            }
+         }
+      }
+   }
+
+   if (colorSelect == INT_MIN)
+   {
+      // Linux/Vulkan does not report backbuffer caps in headless mode, Still BGRA8 seems to be supported everywhere, so this is not fully clean but ok
+      PLOGE << "Driver did not report any supported backbuffer format for " << SDL_GetWindowTitle(wnd->GetCore()) << ". Defaulting to BGRA8";
+      selectedFormat = bgfx::TextureFormat::BGRA8;
+   }
+
+   return selectedFormat;
+}
+
+colorFormat RenderDevice::BGFXtoVPXTextureFormat(bgfx::TextureFormat::Enum format)
+{
+   colorFormat vpxFormat;
+   switch (format)
+   {
+   case bgfx::TextureFormat::R16F: vpxFormat = colorFormat::RED16F; break;
+   case bgfx::TextureFormat::RG16F: vpxFormat = colorFormat::RG16F; break;
+   case bgfx::TextureFormat::RGBA16F: vpxFormat = colorFormat::RGB16F; break;
+   case bgfx::TextureFormat::RGBA32F: vpxFormat = colorFormat::RGB32F; break;
+   case bgfx::TextureFormat::RGB5A1: vpxFormat = colorFormat::RGB5; break;
+   case bgfx::TextureFormat::RGB8: vpxFormat = colorFormat::RGB8; break;
+   case bgfx::TextureFormat::RGBA8: vpxFormat = colorFormat::RGBA8; break;
+   case bgfx::TextureFormat::BGRA8: vpxFormat = colorFormat::RGBA8; break; // FIXME incorrect format in VPX (should not have any effect but still...)
+   case bgfx::TextureFormat::RGB10A2: vpxFormat = colorFormat::RGB10; break;
+   case bgfx::TextureFormat::R8: vpxFormat = colorFormat::GREY8; break;
+   default:
+      PLOGE << "Unsupported format requested: " << bimg::getName(bimg::TextureFormat::Enum(format)) << " replacing by RGBA8";
+      vpxFormat = colorFormat::RGBA8;
+      break;
+   }
+   return vpxFormat;
+}
+
+
+static const string& bgfxRendererName(const bgfx::RendererType::Enum type);
+
+#ifdef __EMSCRIPTEN__
+// A canvas can only be transferred once to a worker, so a single thread owns it for the whole application
+// lifetime and runs the render loop of each render device, idling between them to serve proxied canvas calls
+class CanvasRenderHost final
+{
+public:
+   static CanvasRenderHost& Get()
+   {
+      static CanvasRenderHost host;
+      return host;
+   }
+
+   bool IsCurrentThread() const { return std::this_thread::get_id() == m_threadId; }
+
+   void Run(std::function<void()>&& job)
+   {
+      m_job = std::move(job);
+      m_jobPending.release();
+   }
+
+   void Wait() { m_jobDone.acquire(); }
+
+private:
+   CanvasRenderHost()
+   {
+      pthread_attr_t attr;
+      pthread_attr_init(&attr);
+      emscripten_pthread_attr_settransferredcanvases(&attr, "#canvas");
+      pthread_t thread;
+      pthread_create(&thread, &attr, &Main, this);
+      pthread_attr_destroy(&attr);
+   }
+
+   static void* Main(void* arg)
+   {
+      CanvasRenderHost* host = static_cast<CanvasRenderHost*>(arg);
+      host->m_threadId = std::this_thread::get_id();
+      while (true)
+      {
+         while (!host->m_jobPending.try_acquire())
+            emscripten_sleep(10);
+         host->m_job();
+         host->m_job = nullptr;
+         host->m_jobDone.release();
+      }
+      return nullptr;
+   }
+
+   std::thread::id m_threadId;
+   std::function<void()> m_job;
+   std::binary_semaphore m_jobPending { 0 };
+   std::binary_semaphore m_jobDone { 0 };
+};
+#endif
+
+void RenderDevice::RenderThread(RenderDevice* rd, bgfx::Init init)
+{
+   SetThreadName("RenderThread"s);
+   set_denormals_flush_to_zero(); // FPU mode is per thread
+   g_pplayer->m_renderProfiler->SetThreadLock();
+#ifdef __LIBVPINBALL__
+#ifdef __APPLE__
+   // Set render thread to User-interactive QoS to match main thread and prevent priority inversion
+   pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
+#endif
+#endif
+
+   // Workflow and latency considerations:
+   // - Visual latency is finger to photon latency, defined by the following sequence:
+   //    >>> finger to game state, game state to GPU submit, GPU submit to rendered, rendered to displayed <<<
+   //   . finger to game state is continuously done on the main thread at a sub millisecond pace
+   //   . game state snapshot by the main thread is prepared when the render thread ask for it. It should be done as
+   //     late as possible but to limit stutter, we perform it while the previous frame is submitted to the GPU which
+   //     guarantee optimal parallelism between the CPU and GPU.
+   //   . submit to GPU (via BGFX) is performed as late as possible after we have a free swapchain slot (to avoid 
+   //     increasing latency, see below), and at display pace using sleeping either against VBlank or based on previous
+   //     frame timings (with a small margin). We update ball position based on latest game state and expected time of 
+   //     display as this is the most latency sensitive part of the frame.
+   //   . rendered to displayed mostly depends on the operating system. On Windows, it mostly depends on the compositor
+   //     behavior. If the compositor is in the way, the rendered frame goes through the compositor queue for composition,
+   //     adding 1 frame of latency (PresentMon will report 'Composed Flip').
+   // - The overall aim is to prepare the frame as late as possible, just before it is presented to the player, taking
+   //   in account the latest game state. To reach this aim, we should never have multiple frames enqueued either 
+   //   waiting for rendering (GPU render queue defined by BGFX's maxLatency) or waiting for presenting. This requires 
+   //   us to know when the swapchain has an empty slot. We modified BGFX to add support for managing swapchain latency:
+   //   . For DirectX, we use the 'waitable' swapchain offered by DXGI, that is to say that DXGI allows us to wait for
+   //     the swapchain queue to have at least one empty slot. This needs the swapchain queue to be limited to 1 frame
+   //     (maxFrameLatency = 1) to avoid having more than 1 frame enqueued (beside the displayed frame) for lowest latency.
+   //     When running in fullscreen exclusive mode, there is no waitable support but the compostior is disabled so we
+   //     can simply run at the display refresh rate (eventually aligning to the display with a VSYNC to limit tearing).
+   //   . For Vulkan, we use the vkWaitForPresentKHR extension which allows to wait for a specific presented frame to be 
+   //     displayed. We wait for the last presented frame to be displayed before submitting the next one (in turn 
+   //     enforcing a maxFrameLatency of 1).
+   //   . Metal & OpenGL do not have support for swapchain latency management yet
+   // - OpenXR offers its own frame display time prediction that we use when in VR mode.
+
+   init.swapChain.numBackBuffers = 2; // Simple flip model with 2 buffers: one locked for the GPU (rendering), one locked for the swapchain (displayed or queued)
+   init.swapChain.maxFrameLatency = clamp(g_settingsService.GetActiveSettings().GetPlayer_MaxPrerenderedFrames(), 1, 3); // Default to 1 (User should set swapchain queue to 1 or 2 to limit latency)
+   init.reset = 0;
+   init.reset |= BGFX_RESET_MAXANISOTROPY;
+   //init.reset |= BGFX_RESET_FLUSH_AFTER_RENDER; // Not really needed as we are doing a present after submit which in turn triger sending the commands to the GPU
+   init.reset |= BGFX_RESET_FLIP_AFTER_RENDER;
+   // BGFX despite proposing a reset flag (BGFX_RESET_FULLSCREEN) does not implement exclusive fullscreen, so we do not support it on this backend (exclusive fullscreen is
+   // somewhat deprecated anyway as some OS do not offer it at all, and others implement it through GPU multiplane overlay to actually achieve zero-overhead backbuffer flips)
+   assert(rd->m_outputWnd[0]->GetWindowMode() != VPX::Window::WindowMode::ExclusiveFullscreen);
+
+   // Note: BGFX_CAPS_HDR10 below is a backend capability, not a display one, so the display state has to be
+   // checked as well: a 10 bit SDR display would otherwise be driven with PQ, and SDL then reports
+   // neither an SDR white point nor a headroom for the tonemapper to target, too
+   const bool allowHDR10ColorSpace = true //
+      && rd->m_outputWnd[0]->IsWCGDisplay() // Display must be in HDR mode
+      && g_pplayer->m_playMode != Player::PlayMode::CaptureAttract // Disable WCG colorspace as it causes issues with video recording for the time being
+      && !rd->m_isAnaglyph // Anaglyph stereo requires an sRGB colorspace
+      && !g_pplayer->IsVR(); // Not yet supported (not sure if there exists HDR headset)
+
+   // If using OpenXR, we need to create a graphics layer adapted to OpenXR requirements
+   if (g_pplayer->IsVR())
+   {
+#ifdef ENABLE_XR
+      assert((init.reset & BGFX_RESET_VSYNC) == 0); // Display VSync must be disabled as we are synced by OpenXR on the headset display
+      init.type = g_pplayer->m_vrDevice->GetGraphicContextType();
+      init.platformData.context = g_pplayer->m_vrDevice->GetGraphicContext();
+      if ((init.type == bgfx::RendererType::Vulkan && !g_isAndroid) || init.type == bgfx::RendererType::Metal)
+         init.platformData.queue = g_pplayer->m_vrDevice->GetGraphicPlatformQueue();
+      assert(init.platformData.context != nullptr);
+      // For the time being, we do not support having a desktop swapchain along the headset swapchain under Vulkan, so we run BGFX in headless mode
+      // Note that this is needed for native VR (running directly on the headset)
+      if (init.type == bgfx::RendererType::Vulkan && g_isAndroid)
+         init.swapChain.nwh = nullptr;
+#endif
+   }
+
+   // BGFX default behavior is to set its 'API' thread (the one where bgfx API calls are allowed)
+   // as the one from which init is called, and spawn a BGFX render thread in charge of submitting
+   // render queue from the CPU to the GPU.
+   // Since VPX already splits the logic/prepare frame thread (CPU only) from the submit/flip (CPU-GPU)
+   // we do not really need BGFX to create its additional thread. Calling bgfx::renderFrame allows
+   // to do so, ending up with this thread being the only BGFX thread. It needs to be called before each bgfx::init
+   // This is also required for OpenXR which needs all the GPU submission calls to be performed after WaitFrame (sync) and between Begin/EndFrame
+
+   // We first run in headless mode to initialize the underlying backend and try to gather information to select a supported backbuffer format
+   // This is needed to select a safe backbuffer format but will fail under OpenGL or Linux. For these, we start using BGRA8 which seems to be supported everywhere and adjust afterward
+   init.swapChain.formatColor = bgfx::TextureFormat::BGRA8;
+   if (init.swapChain.nwh && init.type != bgfx::RendererType::OpenGL && init.type != bgfx::RendererType::OpenGLES && init.type != bgfx::RendererType::Direct3D12)
+   {
+      const uint32_t width = init.swapChain.width;
+      const uint32_t height = init.swapChain.height;
+      void* nativeWindow = init.swapChain.nwh;
+      void* nativeDisplayType = init.swapChain.ndt;
+      void* context = init.platformData.context;
+      void* queue = init.platformData.queue;
+      init.platformData.queue = nullptr;
+      init.swapChain.width = 0;
+      init.swapChain.height = 0;
+      init.swapChain.flags &= ~BGFX_SWAP_CHAIN_HDR10;
+      init.swapChain.nwh = nullptr;
+      init.swapChain.ndt = nullptr;
+      init.platformData.context = nullptr;
+      bgfx::renderFrame();
+      if (bgfx::init(init))
+      {
+         // Select the backbuffer color format, after initializing in headless mode to have access to the list of supported backbuffer format
+         // This may fail on some backends that need a surface to report its capabilities (for example Linux/Vulkan)
+         init.swapChain.formatColor = rd->SelectBackBufferFormat(rd->m_outputWnd[0], bgfx::TextureFormat::Count, allowHDR10ColorSpace && (bgfx::getCaps()->supported & BGFX_CAPS_HDR10));
+         bgfx::shutdown();
+      }
+      else
+      {
+         PLOGE << "Failed to initialize BGFX for backbuffer format selection, defaulting to BGRA8";
+      }
+      init.swapChain.width = width;
+      init.swapChain.height = height;
+      init.swapChain.nwh = nativeWindow;
+      init.swapChain.ndt = nativeDisplayType;
+      init.platformData.context = context;
+      init.platformData.queue = queue;
+   }
+
+   init.swapChain.flags &= ~BGFX_SWAP_CHAIN_HDR10; // Handle HDR10 color space (actually BGFX select colorspace based on the backbuffer format and discard this flag)
+   init.swapChain.flags |= init.swapChain.formatColor == bgfx::TextureFormat::RGB10A2 ? BGFX_SWAP_CHAIN_HDR10 : 0;
+   bgfx::renderFrame();
+   if (!bgfx::init(init))
+   {
+      PLOGE << "BGFX initialization failed";
+      exit(-1);
+   }
+
+   // A specific backend was requested but BGFX created a different one (init.fallback let it fall back to
+   // the next best because the requested backend failed to initialize), so make that explicit.
+   if (init.type != bgfx::RendererType::Count && bgfx::getRendererType() != init.type)
+   {
+      PLOGW << "Requested graphics backend " << bgfxRendererName(init.type) << " is unavailable; BGFX fell back to "
+            << bgfx::getRendererName(bgfx::getRendererType());
+   }
+
+   if (init.swapChain.nwh)
+   {
+      // Validate the backbuffer format now that we have a swapchain (handles buggy platforms like Linux/Vulkan where capabilities of the swapchain is only reported after creation of the swapchain...)
+      const bgfx::TextureFormat::Enum initFormatColor = init.swapChain.formatColor;
+      init.swapChain.formatColor = rd->SelectBackBufferFormat(rd->m_outputWnd[0], initFormatColor, allowHDR10ColorSpace && (bgfx::getCaps()->supported & BGFX_CAPS_HDR10));
+      if (initFormatColor != init.swapChain.formatColor)
+      {
+         init.swapChain.flags &= ~BGFX_SWAP_CHAIN_HDR10;
+         init.swapChain.flags |= init.swapChain.formatColor == bgfx::TextureFormat::RGB10A2 ? BGFX_SWAP_CHAIN_HDR10 : 0;
+         bgfx::reset(init.reset, &init.swapChain);
+      }
+   }
+
+   PLOGI << "BGFX initialized using " << bgfx::getRendererName(bgfx::getRendererType()) << " backend (" << init.swapChain.width << 'x' << init.swapChain.height << " "
+         << bimg::getName(bimg::TextureFormat::Enum(init.swapChain.formatColor)) << ')';
+
+   const uint16_t vendorId = bgfx::getCaps()->vendorId;
+   string vendorString;
+   switch (vendorId)
+   {
+      case BGFX_PCI_ID_SOFTWARE_RASTERIZER: vendorString = "Software Raster"s; break;
+      case BGFX_PCI_ID_NVIDIA: vendorString = "NVIDIA"s; break;
+      case BGFX_PCI_ID_AMD:
+      case 0x1022: vendorString = "AMD"s; break;
+      case BGFX_PCI_ID_INTEL: vendorString = "Intel"s; break;
+      case BGFX_PCI_ID_ARM: vendorString = "arm"s; break;
+      case 0x5143: vendorString = "Qualcomm"s; break;
+      case 0x1010: vendorString = "ImgTec (PowerVR)"s; break;
+      case BGFX_PCI_ID_APPLE: vendorString = "Apple"s; break;
+      case BGFX_PCI_ID_MICROSOFT: vendorString = "Microsoft"s; break;
+      default: vendorString = "Unknown"s; break;
+   }
+   rd->m_GPU_name = vendorString + '/' + std::to_string(bgfx::getCaps()->deviceId);
+   rd->m_driver_name = bgfx::getRendererName(bgfx::getRendererType()) + " backend"s;
+
+   if (g_pplayer->IsVR())
+   {
+#ifdef ENABLE_XR
+      g_pplayer->m_vrDevice->CreateSession();
+      rd->m_frameRequested = false; // Delay first frame preparation until the first swapchain image is acquired
+#endif
+   }
+   else
+   {
+      RenderTarget* backbuffer = new RenderTarget(rd, SurfaceType::RT_DEFAULT, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, init.swapChain.formatColor, BGFX_INVALID_HANDLE,
+         init.swapChain.formatDepthStencil, "BackBuffer", init.swapChain.width, init.swapChain.height, BGFXtoVPXTextureFormat(init.swapChain.formatColor));
+      rd->m_outputWnd[0]->SetBackBuffer(backbuffer, (init.swapChain.flags & BGFX_SWAP_CHAIN_HDR10) != 0);
+      rd->m_framePending = false; // Request first frame to be prepared as soon as possible
+   }
+
+   // Unlock requesting thread and start render loop
+   rd->m_rendererInitialized.release();
+
+#if defined(__STANDALONE__) && !defined(_WIN32) // bgfx/GLES lockup workaround for Android, not needed on Windows
+   std::this_thread::sleep_for(std::chrono::milliseconds(500));
+#endif
+
+#ifdef ENABLE_XR
+   if (g_pplayer->m_vrDevice)
+      rd->BGFXOpenXRRenderLoop(init);
+   else
+#endif
+      rd->BGFXDesktopRenderLoop(init);
+
+   // Signal that the render loop has fully exited (no more rendering) so the destructor can free render
+   // resources without racing an in-flight frame still using them
+   rd->m_renderThreadStopped.release();
+
+   // Wait until main thread has released all native resources
+   rd->m_rendererInitialized.acquire();
+   bgfx::shutdown();
+   rd->m_renderDeviceAlive = true;
+}
+
+#ifdef ENABLE_XR
+void RenderDevice::BGFXOpenXRRenderLoop(const bgfx::Init& init)
+{
+   // OpenXR renderloop, synchronized on headset (using xrWaitFrame), with game logic preparing frames when headset request them
+   m_frameIndex = 0;
+   while (m_renderDeviceAlive)
+   {
+      // Process OpenXR events (headset status, ...)
+      g_pplayer->m_vrDevice->PollEvents();
+
+      // Let OpenXR throttle rendering, preparing frame on demand when view positions are acquired and predicted display time is defined
+      g_pplayer->m_vrDevice->RenderFrame(this,
+         [this](RenderTarget* vrRenderTarget)
+         {
+            // FIXME No VR target, we should still render to the desktop display
+            if (vrRenderTarget == nullptr)
+               return;
+
+            // Set acquired swapchain images as render target, request a new renderframe from GameLogic thread, and wait for it
+            BEGIN_SPAN(tagSpanFF, "vpxWaitFrame")
+            g_pplayer->m_renderProfiler->EnterProfileSection(FrameProfiler::PROFILE_RENDER_WAIT);
+            m_outputWnd[0]->SetBackBuffer(vrRenderTarget, false);
+            m_frameRequested = true; // Open the render frame gate while a valid output target is bound
+            m_frameReadySem.acquire();
+            m_frameRequested = false;
+            m_outputWnd[0]->SetBackBuffer(nullptr, false); // as the vrRenderTarget is not valid outside of this scope
+            g_pplayer->m_renderProfiler->ExitProfileSection();
+            END_SPAN(tagSpanFF)
+            if (!m_framePending)
+               return; // Nothing was submitted (spurious release or shutdown), wait for the next swapchain acquire
+
+            // Submit frame to BGFX (which contains all rendering commands, for VR headset but also other windows like the desktop display,...)
+            bool noPresent;
+            {
+               BEGIN_SPAN(tagSpan, "VPX->BGFX")
+               std::lock_guard lock(m_frameMutex);
+               g_pplayer->m_renderProfiler->NewFrame(g_pplayer->m_time_msec);
+               g_pplayer->m_renderProfiler->EnterProfileSection(FrameProfiler::PROFILE_RENDER_SUBMIT);
+               SubmitRenderFrame();
+               noPresent = m_frameNoPresent;
+               m_frameNoPresent = false;
+               m_framePending = false; // Frame consumed: release producers waiting for its submission
+               g_pplayer->m_vrDevice->UpdateVisibilityMask(this);
+               g_pplayer->m_renderProfiler->ExitProfileSection();
+               END_SPAN(tagSpan)
+            }
+
+            {
+               // Screenshot state is concurrently written by the logic thread in CaptureScreenshot
+               std::lock_guard lock(m_screenshotMutex);
+               if (m_screenshotFrameDelay > 0)
+               {
+                  m_screenshotFrameDelay--;
+                  if (m_screenshotFrameDelay == 0)
+                  {
+                     for (size_t i = 0; i < m_screenshotWindow.size(); i++)
+                     {
+                        if (m_screenshotWindow[i] == m_outputWnd[0])
+                           RequestVRScreenshot(vrRenderTarget, m_screenshotFilename[i]);
+                        else if (RenderTarget* const bb = m_screenshotWindow[i]->GetBackBuffer(); bb)
+                           bgfx::requestScreenShot(bb->GetCoreFrameBuffer(), PathToUTF8(m_screenshotFilename[i]).c_str()); // Passed back as is to OnScreenshotCaptured
+                     }
+                  }
+               }
+            }
+
+            // Request BGFX to submit to GPU (calls bgfx::frame())
+            BEGIN_SPAN(tagSpan, "BGFX->GPU")
+            g_pplayer->m_renderProfiler->EnterProfileSection(FrameProfiler::PROFILE_RENDER_FLIP);
+            if (noPresent)
+               SubmitAndFlipFrame(false); // Submit-only frames (e.g. texture uploads) are flushed without being presented
+            else
+               Flip();
+            m_frameIndex++;
+            ProcessVRScreenshot();
+            const bgfx::Stats* stats = bgfx::getStats();
+            const uint64_t bgfxSubmit = (stats->cpuTimeEnd - stats->cpuTimeBegin) * 1000000ull / stats->cpuTimerFreq;
+            g_pplayer->m_logicProfiler.OnPresented(usec() - bgfxSubmit);
+            g_pplayer->m_renderProfiler->ExitProfileSection();
+            g_pplayer->m_renderProfiler->AdjustBGFXSubmit(static_cast<uint32_t>(bgfxSubmit));
+            END_SPAN(tagSpan)
+         });
+   }
+   g_pplayer->m_vrDevice->ReleaseSession();
+   if (bgfx::isValid(m_vrScreenshotTex))
+   {
+      bgfx::destroy(m_vrScreenshotTex);
+      m_vrScreenshotTex = BGFX_INVALID_HANDLE;
+   }
+}
+
+void RenderDevice::RequestVRScreenshot(RenderTarget* vrRenderTarget, const std::filesystem::path& filename)
+{
+   const uint16_t width = static_cast<uint16_t>(vrRenderTarget->GetWidth());
+   const uint16_t height = static_cast<uint16_t>(vrRenderTarget->GetHeight());
+   if (bgfx::isValid(m_vrScreenshotTex) && (m_vrScreenshotWidth != width || m_vrScreenshotHeight != height))
+   {
+      bgfx::destroy(m_vrScreenshotTex);
+      m_vrScreenshotTex = BGFX_INVALID_HANDLE;
+   }
+   if (!bgfx::isValid(m_vrScreenshotTex))
+   {
+      m_vrScreenshotTex = bgfx::createTexture2D(width, height, false, 1, bgfx::TextureFormat::RGBA8, BGFX_TEXTURE_BLIT_DST | BGFX_TEXTURE_READ_BACK);
+      m_vrScreenshotWidth = width;
+      m_vrScreenshotHeight = height;
+      m_vrScreenshotData.resize(static_cast<size_t>(width) * height * 4);
+   }
+   NextView();
+   bgfx::TextureRegion src;
+   src.init(vrRenderTarget->GetColorSampler()->GetCoreTexture(false), 0, 0, width, height);
+   src.mip = 0;
+   src.z = 0;
+   src.depth = 1;
+   bgfx::TextureRegion dst;
+   dst.init(m_vrScreenshotTex, 0, 0, width, height);
+   dst.mip = 0;
+   dst.z = 0;
+   dst.depth = 1;
+   bgfx::blit(m_activeViewId, dst, src);
+   m_vrScreenshotReadyFrame = bgfx::read(dst, m_vrScreenshotData.data());
+   m_vrScreenshotFilename = filename;
+}
+
+void RenderDevice::ProcessVRScreenshot()
+{
+   if (m_vrScreenshotFilename.empty() || m_lastPresentFrameIdx < m_vrScreenshotReadyFrame)
+      return;
+   const std::filesystem::path filename = m_vrScreenshotFilename;
+   m_vrScreenshotFilename.clear();
+   const string path = PathToUTF8(filename);
+   OnScreenshotCaptured(path.c_str(), m_vrScreenshotWidth, m_vrScreenshotHeight, m_vrScreenshotWidth * 4, bgfx::TextureFormat::RGBA8, m_vrScreenshotData.data(),
+      static_cast<uint32_t>(m_vrScreenshotData.size()), false);
+}
+#endif
+
+void RenderDevice::BGFXDesktopRenderLoop(const bgfx::Init& init)
+{
+   uint64_t lastSubmitTimestamp = 0;
+   uint64_t lastSyncTimestamp = 0;
+   bool bgfxVSync = false; // Is VSync requested on BGFX's Present operation (note that the VSync on Present will only block if the present queue is filled)
+   int framePacingFlushing = 0;
+   uint32_t lastFrameVSync = 0; // Id of the last frame when we performed a VBlank synchronization
+   m_frameIndex = 0;
+   std::array<uint64_t, 8> gpuLengths; // Ring buffer of last frame GPU lengths to compute average
+   int gpuLengthPos = 0;
+   uint32_t lastGpuFrameNum = 0;
+   uint64_t avgGPUFrameLength = 0;
+
+   const bool waitableSwapchain = (bgfx::getCaps()->supported & BGFX_CAPS_WAITABLE_SWAPCHAIN) != 0;
+   if (waitableSwapchain)
+      bgfx::waitForSwapchain();
+
+#if BX_PLATFORM_WINDOWS
+   // Use highest priority for better timing and lower jitter (as we are doing software pacing)
+   SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+
+   m_presentMonProvider = PresentMonProvider_Initialize();
+   if (m_presentMonProvider)
+      PresentMonProvider_Application_SleepStart(m_presentMonProvider, m_frameIndex);
+#endif
+
+   // Desktop renderloop, synchronized on main display (playfield window), with game logic preparing frames as soon as possible
+   while (m_renderDeviceAlive)
+   {
+#ifdef __EMSCRIPTEN__
+      // Return to the worker event loop to let WebGPU resolve its pending operations and present the canvas
+      emscripten_sleep(0);
+#endif
+      g_pplayer->m_renderProfiler->NewFrame(g_pplayer->m_time_msec);
+
+      // wait for a frame to be prepared by the logic thread
+      g_pplayer->m_renderProfiler->EnterProfileSection(FrameProfiler::PROFILE_RENDER_WAIT);
+      m_frameReadySem.acquire();
+      g_pplayer->m_renderProfiler->ExitProfileSection();
+
+      if (!m_renderDeviceAlive)
+         break;
+
+      if (!m_framePending)
+         continue;
+
+#if defined(__ANDROID__)
+      void* nwh = SDL_GetPointerProperty(SDL_GetWindowProperties(m_outputWnd[0]->GetCore()), SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER, NULL);
+      if (nwh == nullptr)
+      {
+         std::lock_guard lock(m_frameMutex);
+         m_renderFrame->Discard();
+         m_frameNoPresent = false;
+         m_framePending = false;
+         continue;
+      }
+      static void* prevNwh = init.swapChain.nwh;
+      if (nwh != prevNwh)
+      {
+         prevNwh = nwh;
+         bgfx::SwapChain swapChain = init.swapChain;
+         swapChain.width = m_outputWnd[0]->GetBackBuffer()->GetWidth();
+         swapChain.height = m_outputWnd[0]->GetBackBuffer()->GetHeight();
+         swapChain.nwh = nwh;
+         bgfx::reset(init.reset | (bgfxVSync ? BGFX_RESET_VSYNC : BGFX_RESET_NONE), &swapChain);
+      }
+#endif
+
+      if (m_frameNoPresent)
+      {
+         std::lock_guard lock(m_frameMutex);
+         SubmitRenderFrame();
+         m_frameNoPresent = false;
+         m_framePending = false;
+         SubmitAndFlipFrame(false);
+         continue;
+      }
+
+      const VideoSyncMode syncMode = g_pplayer->GetVideoSyncMode();
+      const int64_t displayFrameLength = static_cast<int64_t>(1000000. / static_cast<double>(m_outputWnd[0]->GetRefreshRate())); // us
+
+      // Toggle synchronisation against hardware VSync
+      bool needsVSync;
+      {
+         if (syncMode != VideoSyncMode::VSM_FRAME_PACING)
+         {
+            // Use managed VSync setting
+            needsVSync = syncMode != VideoSyncMode::VSM_NONE;
+            m_renderLatency = !needsVSync ? -1.f : (static_cast<float>(m_lastPresentFrameIdx - bgfx::getStats()->gpuFrameNum) / m_outputWnd[0]->GetRefreshRate());
+         }
+         else if (waitableSwapchain)
+         {
+            // Perform a fixed pacing at the display rate and rely on swapchain synchronization to guarantee that we do not push more than one frame.
+            const int64_t vpxToBGFX = static_cast<int64_t>(g_pplayer->m_renderProfiler->GetSlidingAvg(FrameProfiler::PROFILE_RENDER_SUBMIT));
+            const int64_t renderLength = vpxToBGFX // VPX to BGFX submission
+               + avgGPUFrameLength // GPU actual render length
+               + 1000; // Magic value to account for the length of unmeasured operation (delay between submit and GPU start, present duration, ...)
+            // Use VSync to prevent tearing if we have enough margin to not risk any stuttering
+            needsVSync = renderLength < displayFrameLength;
+            // If we are low on margin, we do still periodically realign on VBlank to prevent tearing but only when balls are stalled to avoid impacting gameplay
+            needsVSync |= m_noMovingBalls && (lastFrameVSync + 200 < m_frameIndex);
+         }
+         else
+         {
+            // Evaluate number of 'frames in flight', that is to say frames that have been submitted to the GPU but not yet processed
+            // We target 2 frames in flight (one just submitted, one being processed). If we have more than 3 we are in a situation
+            // where the GPU is too much behind and we are piling up frames in the GPU queue, which is bad for latency. In this case,
+            // we start a flush sequence:
+            // - process a few frames without VSync to flush the queue (as they will be discarded or presented directly)
+            // - then process a few frame with VSync enabled, to measure the new number of frames in flights
+            // This is not really correct as gpuFrameNum is the last processed frame, not the last presented frame. Therefore
+            // if all frames are quickly processed, gpuFrameNum will be the same as m_lastPresentFrameIdx, but the present queue
+            // will be filled up anyway, leading to high latency. The user needs to limit the maximum number of prerendered frame to
+            // avoid this situation. Still, the tests seem to show that the estimate is good enough.
+            if (framePacingFlushing > 0)
+               framePacingFlushing--;
+            const uint32_t framesInFlight = m_lastPresentFrameIdx - bgfx::getStats()->gpuFrameNum;
+            if (framesInFlight > 3)
+               framePacingFlushing = 8;
+            if (framesInFlight <= bgfx::getStats()->maxGpuLatency)
+               m_renderLatency = framePacingFlushing ? -1.f : (static_cast<float>(framesInFlight) / m_outputWnd[0]->GetRefreshRate());
+            needsVSync = framePacingFlushing < 4; // Frame pacing use VSync synchronization (not catching up or using swapchain synchronization)
+         }
+         if (needsVSync)
+            lastFrameVSync = m_frameIndex;
+         g_pplayer->m_lastFrameSyncOnVBlank = needsVSync;
+      }
+         
+      // Handle backbuffer resize, surface lost and VSync toggling
+      {
+         if (bgfxVSync != needsVSync)
+         {
+            bgfxVSync = needsVSync;
+            bgfx::SwapChain swapChain = init.swapChain;
+            swapChain.width = m_outputWnd[0]->GetBackBuffer()->GetWidth();
+            swapChain.height = m_outputWnd[0]->GetBackBuffer()->GetHeight();
+#if defined(__ANDROID__)
+            swapChain.nwh = nwh;
+#endif
+            bgfx::reset(init.reset | (bgfxVSync ? BGFX_RESET_VSYNC : BGFX_RESET_NONE), &swapChain);
+         }
+      }
+
+      // Latency reduction by performing part of the sleep before submitting to BGFX (as we update ball position when submitting)
+      // TODO This works but is disabled as it needs a dynamic stability margin evaluation to be fully robust
+      if (false) {
+         const int64_t latencySleepMargin = (displayFrameLength * 20) / 100; // 20% margin
+         int64_t latencySleep;
+         if (needsVSync)
+         {
+            // We do not have a direct measure of the sleep time (as it happens in the Present operation), estimate it from the render time against frame length
+            const int64_t vpxToBGFX = static_cast<int64_t>(g_pplayer->m_renderProfiler->GetSlidingAvg(FrameProfiler::PROFILE_RENDER_SUBMIT));
+            const int64_t renderLength = vpxToBGFX // VPX to BGFX submission
+               + avgGPUFrameLength // GPU actual render length
+               + 1000; // Magic value to account for the length of unmeasured operation (delay between submit and GPU start, present duration, ...)
+            latencySleep = displayFrameLength - latencySleepMargin - renderLength;
+         }
+         else
+         {
+            // VSync may have been turned on/off making this measure imprecise but still a lower value than the the actual sleep (as the sleep time is 0 when VSync is on) so we can use it safely
+            latencySleep = static_cast<int64_t>(g_pplayer->m_renderProfiler->GetSlidingAvg(FrameProfiler::PROFILE_RENDER_SLEEP)) - latencySleepMargin;
+         }
+         if (latencySleep > 0)
+         {
+            g_pplayer->m_renderProfiler->EnterProfileSection(FrameProfiler::PROFILE_RENDER_SLEEP);
+            uSleep(latencySleep);
+            g_pplayer->m_renderProfiler->ExitProfileSection();
+         }
+      }
+
+#if BX_PLATFORM_WINDOWS
+      if (m_presentMonProvider)
+      {
+         PresentMonProvider_Application_SleepEnd(m_presentMonProvider, m_frameIndex);
+         PresentMonProvider_Application_SimulationStart(m_presentMonProvider, m_frameIndex);
+      }
+#endif
+
+      // Lock prepared frame and let BGFX encode it (for PresentMon we consider this as the simulation since ball positions are updated here, this is not true for flipper bats though)
+      {
+         BEGIN_SPAN(tagSpan, "VPX->BGFX")
+         g_pplayer->m_renderProfiler->EnterProfileSection(FrameProfiler::PROFILE_RENDER_SUBMIT);
+         std::lock_guard lock(m_frameMutex);
+         SubmitRenderFrame();
+
+         // Handle swapchain resize while we hold the mutex on the render frame and before the backbuffer rendertarget are used for rendering
+         for (VPX::Window* wnd : m_outputWnd)
+         {
+            const int windowWidth = wnd->GetPixelWidth();
+            const int windowHeight = wnd->GetPixelHeight();
+            const bool isMainSwpachain = wnd == m_outputWnd[0];
+            if ((windowWidth != wnd->GetBackBuffer()->GetWidth()) || (windowHeight != wnd->GetBackBuffer()->GetHeight()))
+            {
+               // Request BGFX to process the submitted render frame before reseting / deleting the swapchain it rely on
+               Flip();
+               if (isMainSwpachain)
+               {
+                  bgfx::SwapChain swapChain = init.swapChain;
+                  swapChain.width = windowWidth;
+                  swapChain.height = windowHeight;
+#if defined(__ANDROID__)
+                  swapChain.nwh = nwh;
+#endif
+                  bgfx::reset(init.reset | (bgfxVSync ? BGFX_RESET_VSYNC : BGFX_RESET_NONE), &swapChain);
+                  m_outputWnd[0]->GetBackBuffer()->SetSize(windowWidth, windowHeight);
+               }
+               else
+               {
+                  auto backbuffer = wnd->GetBackBuffer();
+                  wnd->SetBackBuffer(nullptr);
+                  RemoveWindow(wnd);
+                  delete backbuffer;
+                  bgfx::frame(BGFX_FRAME_FLUSH); // We must destroy the swapchain before attaching a new swapchain
+                  AddWindow(wnd);
+               }
+               break;
+            }
+         }
+
+         m_framePending = false;
+         g_pplayer->m_renderProfiler->ExitProfileSection();
+         END_SPAN(tagSpan)
+      }
+
+#if BX_PLATFORM_WINDOWS
+      if (m_presentMonProvider)
+      {
+         PresentMonProvider_Application_SimulationEnd(m_presentMonProvider, m_frameIndex);
+         // We do not track Render Start/End as BGFX performs the 2 directly and only the Present event is mandatory for PresentMon
+         PresentMonProvider_Application_PresentStart(m_presentMonProvider, m_frameIndex);
+      }
+#endif
+
+      // Submit from BGFX to GPU and schedule swapchain flip, eventually blocking until a VSYNC happens if enabled and the swapchain queue is filled
+      {
+         const uint64_t now = usec();
+         BEGIN_SPAN(tagSpan, "BGFX->GPU")
+         lastSubmitTimestamp = now;
+         g_pplayer->m_renderProfiler->EnterProfileSection(FrameProfiler::PROFILE_RENDER_FLIP);
+         Flip();
+         g_pplayer->m_renderProfiler->ExitProfileSection();
+         // Split time spent in Flip between GPU submission and time spent in GPU present
+         if (!(syncMode == VideoSyncMode::VSM_FRAME_PACING && waitableSwapchain))
+         {
+            const bgfx::Stats* const stats = bgfx::getStats();
+            const uint64_t bgfxSubmit = ((stats->cpuTimeEnd - stats->cpuTimeBegin) * 1000000ULL) / stats->cpuTimerFreq;
+            g_pplayer->m_renderProfiler->AdjustBGFXSubmit(static_cast<uint32_t>(bgfxSubmit));
+         }
+         // If we have waited for a VSYNC, we can adjust the estimated present time to be just before the end of the wait
+         if (needsVSync)
+            m_presentTimestampReference = usec();
+         END_SPAN(tagSpan)
+      }
+
+#if BX_PLATFORM_WINDOWS
+      if (m_presentMonProvider)
+         PresentMonProvider_Application_PresentEnd(m_presentMonProvider, m_frameIndex);
+#endif
+
+      // Next frame starts here (Sleep / Logic Thread -> Render Thread / VPX -> BGFX / BGFX -> GPU / Present)
+      m_frameIndex++;
+
+#if BX_PLATFORM_WINDOWS
+      if (m_presentMonProvider)
+         PresentMonProvider_Application_SleepStart(m_presentMonProvider, m_frameIndex);
+#endif
+
+      // Ensure we have an empty swapchain slot before submitting next frame to GPU
+      if (syncMode == VideoSyncMode::VSM_FRAME_PACING && waitableSwapchain)
+      {
+         BEGIN_SPAN(tagSpan, "WaitSC")
+         g_pplayer->m_renderProfiler->EnterProfileSection(FrameProfiler::PROFILE_RENDER_WAIT_SC);
+         bgfx::waitForSwapchain();
+         g_pplayer->m_renderProfiler->ExitProfileSection();
+         // Evaluate latency as the delay between when we submitted the frame data and when the swapchain has an empty slot (as this denotes that the Present operation has been performed)
+         const uint64_t now = usec();
+         m_renderLatency = static_cast<float>((double)(now - lastSubmitTimestamp) / 1000000.0) // Time spent since pushing data to the GPU until consumed by swapchain
+            + static_cast<float>(init.swapChain.maxFrameLatency - 1) / m_outputWnd[0]->GetRefreshRate(); // Time that will be spent in the GPU queue before display (if any)
+         END_SPAN(tagSpan)
+      }
+
+      // Software FPS throttling
+      int64_t targetFrameLength = 0;
+      if (syncMode == VideoSyncMode::VSM_FRAME_PACING && needsVSync)
+      {
+         // We rely on VSync for the sync, so disable software sync
+      }
+      else if (syncMode == VideoSyncMode::VSM_FRAME_PACING && !needsVSync)
+      {
+         // We are using frame pacing, that is to say we aim at low latency by trying to push frames in sync with the display rate to avoid piling up frames in the GPU queue
+         targetFrameLength = displayFrameLength;
+         // Little timing errors tends to accumulate over frames and would lead to a stutter when turning on VSync, so continuously compensate them
+         int64_t accumulatedDeviation = (lastSyncTimestamp - m_presentTimestampReference) % targetFrameLength;
+         if (accumulatedDeviation > targetFrameLength / 2)
+            accumulatedDeviation -= targetFrameLength;
+         targetFrameLength -= accumulatedDeviation;
+      }
+      else if (!needsVSync && g_pplayer->GetTargetRefreshRate() < 10000.f)
+      {
+         // User has disabled VSync with a FPS bound, so apply it
+         targetFrameLength = static_cast<int64_t>(1000000. / static_cast<double>(g_pplayer->GetTargetRefreshRate()));
+      }
+      else if (needsVSync && g_pplayer->GetTargetRefreshRate() < m_outputWnd[0]->GetRefreshRate())
+      {
+         // User has enabled VSync with a max FPS below the display FPS
+         // Keep some margin since, in the end, the sync will be done on hardware VSync (somewhat hacky, disallow VSync with low FPS ?)
+         targetFrameLength = static_cast<int64_t>(1000000. / static_cast<double>(g_pplayer->GetTargetRefreshRate())) - 2000;
+      }
+      if (targetFrameLength)
+      {
+         BEGIN_SPAN(tagSpan, "WaitSync")
+         g_pplayer->m_renderProfiler->EnterProfileSection(FrameProfiler::PROFILE_RENDER_SLEEP);
+         const uint64_t now = usec();
+         if (const uint64_t targetTimeStamp = lastSyncTimestamp + targetFrameLength; now < targetTimeStamp)
+         {
+            // PLOGI << std::format("Soft sleep: {:5.3f}ms", (targetTimeStamp - now) / 1000.);
+            uSleep(targetTimeStamp - now);
+         }
+         g_pplayer->m_renderProfiler->ExitProfileSection();
+         END_SPAN(tagSpan)
+      }
+      lastSyncTimestamp = usec();
+
+      {
+         // Push present event (used to evaluate input latency) as we have either waited for VSync or performed software FPS throttling
+         g_pplayer->m_logicProfiler.OnPresented(lastSyncTimestamp);
+
+         // Also collect frame stats as the frame is likely rendered at this point
+         if (const bgfx::Stats* const stats = bgfx::getStats(); stats->gpuFrameNum != lastGpuFrameNum)
+         {
+            m_lastGPUFrameLength = (stats->gpuTimeEnd - stats->gpuTimeBegin) * 1000000ULL / stats->gpuTimerFreq;
+            lastGpuFrameNum = stats->gpuFrameNum;
+            gpuLengths[gpuLengthPos] = m_lastGPUFrameLength;
+            gpuLengthPos = (gpuLengthPos + 1) % gpuLengths.size();
+            uint64_t avg = 0;
+            for (const uint64_t length : gpuLengths)
+               avg += length;
+            avgGPUFrameLength = avg / gpuLengths.size();
+         }
+      }
+
+      // Screenshot handling (state is concurrently written by the logic thread in CaptureScreenshot)
+      {
+         std::lock_guard lock(m_screenshotMutex);
+         if (!m_screenshotWindow.empty())
+         {
+            m_screenshotFrameDelay--;
+            if (m_screenshotFrameDelay == 0)
+               for (size_t i = 0; i < m_screenshotWindow.size(); i++)
+                  bgfx::requestScreenShot(m_screenshotWindow[i]->GetBackBuffer()->GetCoreFrameBuffer(), PathToUTF8(m_screenshotFilename[i]).c_str());
+            else if (m_screenshotFrameDelay < -60)
+            {
+               // Sadly BGFX will silently fails screenshot capture, so if after 60 frames we did not get it, we try again
+               PLOGE << "Screenshot capture timed out. Requesting it again";
+               for (size_t i = 0; i < m_screenshotWindow.size(); i++)
+                  bgfx::requestScreenShot(m_screenshotWindow[i]->GetBackBuffer()->GetCoreFrameBuffer(), PathToUTF8(m_screenshotFilename[i]).c_str());
+               m_screenshotFrameDelay = 0; // Rearm timeout for the next retry (wait another 60 frames before retrying again)
+            }
+         }
+      }
+   }
+
+#if BX_PLATFORM_WINDOWS
+   if (m_presentMonProvider)
+   {
+      PresentMonProvider_ShutDown(m_presentMonProvider);
+      m_presentMonProvider = nullptr;
+   }
+#endif
+}
+
+#if BX_PLATFORM_WINDOWS
+void RenderDevice::OnInputSampled()
+{
+   if (m_presentMonProvider)
+      PresentMonProvider_Application_InputSample(m_presentMonProvider, m_frameIndex, PresentMonProvider_Input_NotSpecified);
+}
+#endif
+
+#elif defined(ENABLE_OPENGL)
+GLuint RenderDevice::m_samplerStateCache[3 * 3 * 6];
+static const char* glErrorToString(const int error)
+{
+   switch (error)
+   {
+   case GL_INVALID_ENUM: return "GL_INVALID_ENUM";
+   case GL_INVALID_VALUE: return "GL_INVALID_VALUE";
+   case GL_INVALID_OPERATION: return "GL_INVALID_OPERATION";
+#ifndef __OPENGLES__
+   case GL_STACK_OVERFLOW: return "GL_STACK_OVERFLOW";
+   case GL_STACK_UNDERFLOW: return "GL_STACK_UNDERFLOW";
+#endif
+   case GL_OUT_OF_MEMORY: return "GL_OUT_OF_MEMORY";
+   case GL_INVALID_FRAMEBUFFER_OPERATION: return "GL_INVALID_FRAMEBUFFER_OPERATION";
+   default: return "unknown";
+   }
+}
+
+// Callback function for printing debug statements
+#if defined(_DEBUG) && !defined(__OPENGLES__)
+void APIENTRY GLDebugMessageCallback(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar* msg, const void* data)
+{
+   const char* _source;
+   switch (source)
+   {
+   case GL_DEBUG_SOURCE_API: _source = "API"; break;
+   case GL_DEBUG_SOURCE_WINDOW_SYSTEM: _source = "WINDOW SYSTEM"; break;
+   case GL_DEBUG_SOURCE_SHADER_COMPILER: _source = "SHADER COMPILER"; break;
+   case GL_DEBUG_SOURCE_THIRD_PARTY: _source = "THIRD PARTY"; break;
+   case GL_DEBUG_SOURCE_APPLICATION: _source = "APPLICATION"; break;
+   case GL_DEBUG_SOURCE_OTHER: _source = "UNKNOWN"; break;
+   default: _source = "UNHANDLED"; break;
+   }
+   const char* _type;
+   switch (type)
+   {
+   case GL_DEBUG_TYPE_ERROR: _type = "ERROR"; break;
+   case GL_DEBUG_TYPE_DEPRECATED_BEHAVIOR: _type = "DEPRECATED BEHAVIOR"; break;
+   case GL_DEBUG_TYPE_UNDEFINED_BEHAVIOR: _type = "UNDEFINED BEHAVIOR"; break;
+   case GL_DEBUG_TYPE_PORTABILITY: _type = "PORTABILITY"; break;
+   case GL_DEBUG_TYPE_PERFORMANCE: _type = "PERFORMANCE"; break;
+   case GL_DEBUG_TYPE_OTHER: _type = "OTHER"; break;
+   case GL_DEBUG_TYPE_MARKER: _type = "MARKER"; break;
+   case GL_DEBUG_TYPE_PUSH_GROUP: _type = "GL_DEBUG_TYPE_PUSH_GROUP"; break;
+   case GL_DEBUG_TYPE_POP_GROUP: _type = "GL_DEBUG_TYPE_POP_GROUP"; break;
+   default: _type = "UNHANDLED"; break;
+   }
+   const char* _severity;
+   switch (severity)
+   {
+   case GL_DEBUG_SEVERITY_HIGH: _severity = "HIGH"; break;
+   case GL_DEBUG_SEVERITY_MEDIUM: _severity = "MEDIUM"; break;
+   case GL_DEBUG_SEVERITY_LOW: _severity = "LOW"; break;
+   case GL_DEBUG_SEVERITY_NOTIFICATION: _severity = "NOTIFICATION"; break;
+   default: _severity = "UNHANDLED"; break;
+   }
+   //if (severity != GL_DEBUG_SEVERITY_NOTIFICATION)
+   if (type != GL_DEBUG_TYPE_MARKER && type != GL_DEBUG_TYPE_PUSH_GROUP && type != GL_DEBUG_TYPE_POP_GROUP)
+   {
+      PLOGE << "OpenGL Msg #" << id << " [" << _severity << '/' << _type << " from " << _source << "]: " << msg;
+   }
+}
+#endif
+
+void RenderDevice::CaptureGLScreenshot()
+{
+   assert(m_screenshotFilename.size() == 1);
+   const std::filesystem::path screenshotFilename = m_screenshotFilename[0];
+   m_screenshotFilename.clear();
+   m_screenshotWindow.clear();
+   m_screenshotFrameDelay = 0;
+   bool success = false;
+   int width = m_outputWnd[0]->GetWidth();
+   int height = m_outputWnd[0]->GetHeight();
+   if (auto tex = BaseTexture::Create(width, height, BaseTexture::SRGBA); tex)
+   {
+      m_outputWnd[0]->GetBackBuffer()->Activate();
+      glPixelStorei(GL_PACK_ALIGNMENT, 1);
+      glReadBuffer(GL_BACK);
+      glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, tex->data());
+      tex->FlipY();
+      success = tex->Save(screenshotFilename);
+   }
+   m_screenshotCallback(success);
+}
+
+void RenderDevice::SetBasicShaderScreenSpaceMatrices(const Matrix3D& matWorldViewProj)
+{
+   const Matrix3D identity = Matrix3D::MatrixIdentity();
+   if (m_nEyes == 2)
+   {
+      struct
+      {
+         Matrix3D matWorld;
+         Matrix3D matView[2];
+         Matrix3D matWorldView[2];
+         Matrix3D matWorldViewInverseTranspose[2];
+         Matrix3D matWorldViewProj[2];
+      } matrices;
+      matrices.matWorld = identity;
+      for (int eye = 0; eye < 2; eye++)
+      {
+         matrices.matView[eye] = identity;
+         matrices.matWorldView[eye] = identity;
+         matrices.matWorldViewInverseTranspose[eye] = identity;
+         matrices.matWorldViewProj[eye] = matWorldViewProj;
+      }
+      m_basicShader->SetUniformBlock(ShaderUniform::basicMatrixBlock, &matrices.matWorld.m[0][0]);
+   }
+   else
+   {
+      struct
+      {
+         Matrix3D matWorld;
+         Matrix3D matView;
+         Matrix3D matWorldView;
+         Matrix3D matWorldViewInverseTranspose;
+         Matrix3D matWorldViewProj;
+      } matrices;
+      matrices.matWorld = identity;
+      matrices.matView = identity;
+      matrices.matWorldView = identity;
+      matrices.matWorldViewInverseTranspose = identity;
+      matrices.matWorldViewProj = matWorldViewProj;
+      m_basicShader->SetUniformBlock(ShaderUniform::basicMatrixBlock, &matrices.matWorld.m[0][0]);
+   }
+}
+
+#elif defined(ENABLE_DX9)
+#include <DxErr.h>
+#pragma comment(lib, "legacy_stdio_definitions.lib") //dxerr.lib needs this
+static constexpr D3DVERTEXELEMENT9 VertexTexelElement[] = { { 0, 0 * sizeof(float), D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0 }, // pos
+   { 0, 3 * sizeof(float), D3DDECLTYPE_FLOAT2, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 0 }, // tex0
+   D3DDECL_END() };
+static constexpr D3DVERTEXELEMENT9 VertexNormalTexelElement[] = { { 0, 0 * sizeof(float), D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0 }, // pos
+   { 0, 3 * sizeof(float), D3DDECLTYPE_FLOAT3, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_NORMAL, 0 }, // normal
+   { 0, 6 * sizeof(float), D3DDECLTYPE_FLOAT2, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 0 }, // tex0
+   D3DDECL_END() };
+// Matches ImDrawVert (and VertexUI): 2D position, texcoords, packed RGBA color
+static constexpr D3DVERTEXELEMENT9 VertexImGuiElement[] = { { 0, 0 * sizeof(float), D3DDECLTYPE_FLOAT2, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0 }, // pos
+   { 0, 2 * sizeof(float), D3DDECLTYPE_FLOAT2, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_TEXCOORD, 0 }, // tex0
+   { 0, 4 * sizeof(float), D3DDECLTYPE_UBYTE4N, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_COLOR, 0 }, // color
+   D3DDECL_END() };
+
+void RenderDevice::CaptureDX9Screenshot()
+{
+   assert(m_screenshotFilename.size() == 1);
+   const std::filesystem::path screenshotFilename = m_screenshotFilename[0];
+   m_screenshotFilename.clear();
+   m_screenshotWindow.clear();
+   bool success = false;
+   m_screenshotFrameDelay = 0;
+   IDirect3DDevice9* pd3dDevice = GetCoreDevice();
+   IDirect3DSurface9* pBackBuffer = NULL;
+   if (FAILED(pd3dDevice->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &pBackBuffer)))
+   {
+      m_screenshotCallback(false);
+      return;
+   }
+   D3DSURFACE_DESC desc;
+   pBackBuffer->GetDesc(&desc);
+   LPDIRECT3DSURFACE9 pSurface = NULL;
+   if (FAILED(pd3dDevice->CreateOffscreenPlainSurface(desc.Width, desc.Height, desc.Format, D3DPOOL_SYSTEMMEM, &pSurface, NULL)))
+   {
+      pBackBuffer->Release();
+      m_screenshotCallback(false);
+      return;
+   }
+   if (FAILED(pd3dDevice->GetRenderTargetData(pBackBuffer, pSurface)))
+   {
+      pSurface->Release();
+      pBackBuffer->Release();
+      m_screenshotCallback(false);
+      return;
+   }
+   D3DLOCKED_RECT lockedRect;
+   if (FAILED(pSurface->LockRect(&lockedRect, nullptr, D3DLOCK_READONLY)))
+   {
+      pSurface->Release();
+      pBackBuffer->Release();
+      m_screenshotCallback(false);
+      return;
+   }
+   auto tex = BaseTexture::Create(desc.Width, desc.Height, BaseTexture::SRGBA);
+   if (tex)
+   {
+      // Row by row: the locked surface rows may be padded (lockedRect.Pitch >= width * 4), the texture rows are not
+      uint8_t* const __restrict bits = static_cast<uint8_t*>(tex->data());
+      const uint8_t* const __restrict pixels = static_cast<const uint8_t*>(lockedRect.pBits);
+      const size_t texPitch = tex->pitch();
+      for (unsigned int i = 0; i < desc.Height; ++i)
+      {
+         uint8_t* const row = bits + i * texPitch;
+         copy_bgra_rgba<true>(reinterpret_cast<unsigned int*>(row), reinterpret_cast<const unsigned int*>(pixels + (size_t)i * lockedRect.Pitch), desc.Width); // Backbuffer is BGRA
+         for (unsigned int j = 0; j < desc.Width; ++j)
+            row[j * 4 + 3] = 0xFF; // Make the image opaque
+      }
+      success = tex->Save(screenshotFilename);
+   }
+   pSurface->UnlockRect();
+   pSurface->Release();
+   pBackBuffer->Release();
+   m_screenshotCallback(success);
+}
+
+#endif
+
+
+////////////////////////////////////////////////////////////////////
+
+RenderDeviceState::RenderDeviceState(RenderDevice* rd)
+   : m_rd(rd)
+   , m_uiShaderState(new ShaderState(m_rd->m_uiShader, m_rd->UseLowPrecision()))
+   , m_basicShaderState(new ShaderState(m_rd->m_basicShader, m_rd->UseLowPrecision()))
+   , m_DMDShaderState(new ShaderState(m_rd->m_DMDShader, m_rd->UseLowPrecision()))
+   , m_FBShaderState(new ShaderState(m_rd->m_FBShader, m_rd->UseLowPrecision()))
+   , m_flasherShaderState(new ShaderState(m_rd->m_flasherShader, m_rd->UseLowPrecision()))
+   , m_lightShaderState(new ShaderState(m_rd->m_lightShader, m_rd->UseLowPrecision()))
+   , m_ballShaderState(new ShaderState(m_rd->m_ballShader, m_rd->UseLowPrecision()))
+   , m_stereoShaderState(m_rd->m_stereoShader ? new ShaderState(m_rd->m_stereoShader, m_rd->UseLowPrecision()) : nullptr)
+{
+}
+
+RenderDeviceState::~RenderDeviceState()
+{
+   delete m_uiShaderState;
+   delete m_basicShaderState;
+   delete m_DMDShaderState;
+   delete m_FBShaderState;
+   delete m_flasherShaderState;
+   delete m_lightShaderState;
+   delete m_ballShaderState;
+   delete m_stereoShaderState;
+}
+
+////////////////////////////////////////////////////////////////////
+
+#if defined(ENABLE_BGFX)
+// Human-readable name for a bgfx renderer type. Index bgfx::RendererType::Count maps to "Default"
+// (let bgfx auto-select the platform default). Keep aligned with the bgfx::RendererType enum.
+static const string& bgfxRendererName(const bgfx::RendererType::Enum type)
+{
+   // One entry per bgfx::RendererType, plus a trailing "Default" for RendererType::Count (auto-select).
+   static const string names[]
+      = { "Noop"s, "Agc"s, "Direct3D11"s, "Direct3D12"s, "Gnm"s, "Metal"s, "Nvn"s, "OpenGLES"s, "OpenGL"s, "Vulkan"s, "WebGPU"s, "Default"s };
+   static_assert(std::size(names) == bgfx::RendererType::Count + 1,
+      "bgfxRendererName is out of sync with bgfx::RendererType - add/remove a name when bgfx changes its renderer list");
+   return names[type];
+}
+
+std::vector<std::string> RenderDevice::GetSelectableBackendNames()
+{
+   bgfx::RendererType::Enum supported[bgfx::RendererType::Count];
+   const int n = bgfx::getSupportedRenderers(bgfx::RendererType::Count, supported);
+   std::vector<std::string> result;
+   for (int i = 0; i < n; ++i)
+   {
+      const bgfx::RendererType::Enum renderer = supported[i];
+      if (renderer == bgfx::RendererType::Noop || renderer == bgfx::RendererType::WebGPU)
+         continue; // no-op / web backend, not a usable desktop choice
+      result.push_back(bgfxRendererName(renderer));
+   }
+   return result;
+}
+#endif
+
+RenderDevice::RenderDevice(
+   VPX::Window* const wnd, const bool isStereo, const bool isAnaglyph, const bool isVR, const bool useNvidiaApi, const bool compressTextures, int nMSAASamples, VideoSyncMode& syncMode)
+   : m_texMan(*this)
+   , m_compressTextures(compressTextures)
+   , m_nEyes(isStereo ? 2 : 1)
+   , m_isAnaglyph(isAnaglyph)
+   , m_isVR(isVR)
+   #ifdef ENABLE_BGFX
+   , m_bgfxCallback(*this)
+   #endif
+{
+   // Main render target (playfield window or VR target)
+   m_outputWnd.push_back(wnd);
+   VPX::Window* swapchainWnd = wnd;
+
+   // Create the desktop display in the render device as it holds the desktop swapchain (not really clean and should be refactored for all windows to be added/removed by the client)
+   // It is configured as the playfield display: all of its settings come from the playfield window properties
+   if (isVR && !g_isAndroid)
+   {
+      VPX::Window* desktopWnd = new VPX::Window("Visual Pinball Desktop Display"s, g_settingsService.GetActiveSettings(), VPXWindowId::VPXWINDOW_Playfield);
+#ifdef ENABLE_BGFX
+      // Color and depth format are likely wrong => use the ones selected by the OpenXR backend
+      RenderTarget* backbuffer = new RenderTarget(this, SurfaceType::RT_DEFAULT, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, bgfx::TextureFormat::RGBA8, BGFX_INVALID_HANDLE,
+         bgfx::TextureFormat::D32F, "BackBuffer", desktopWnd->GetPixelWidth(), desktopWnd->GetPixelHeight(), colorFormat::RGBA8);
+#else
+      RenderTarget* backbuffer = new RenderTarget(this, SurfaceType::RT_DEFAULT, desktopWnd->GetPixelWidth(), desktopWnd->GetPixelHeight(), colorFormat::RGBA8);
+#endif
+      desktopWnd->SetBackBuffer(backbuffer, false);
+      desktopWnd->Show();
+      desktopWnd->RaiseAndFocus();
+      m_outputWnd.push_back(desktopWnd);
+      swapchainWnd = desktopWnd;
+   }
+
+   assert(!isVR || m_nEyes == 2);
+
+   #if defined(ENABLE_DX9)
+      m_useNvidiaApi = useNvidiaApi;
+      m_INTZ_support = false;
+      NVAPIinit = false;
+   #endif
+
+   #if !defined(__STANDALONE__) && !defined(ENABLE_BGFX)
+      BOOL dwm = 0;
+      DwmIsCompositionEnabled(&dwm);
+      m_dwm_enabled = !!dwm;
+   #endif
+
+   assert(g_pplayer != nullptr); // Player must be created to give access to the output window
+
+   // 0 means disable limiting of draw-ahead queue
+   int maxPrerenderedFrames = isVR ? 0 : g_settingsService.GetActiveSettings().GetPlayer_MaxPrerenderedFrames();
+
+#if defined(ENABLE_BGFX)
+   ///////////////////////////////////
+   // BGFX device initialization
+   bgfx::Init init;
+
+   // Adaptive VSync is not implemented for BGFX
+   if (syncMode == VideoSyncMode::VSM_ADAPTIVE_VSYNC)
+      syncMode = VideoSyncMode::VSM_VSYNC;
+   
+   // Select backend
+   const string& gfxBackend = g_settingsService.GetActiveSettings().GetPlayer_GfxBackend();
+   bgfx::RendererType::Enum supportedRenderers[bgfx::RendererType::Count];
+   const int nRendererSupported = bgfx::getSupportedRenderers(bgfx::RendererType::Count, supportedRenderers);
+   init.type = bgfx::RendererType::Count; // Tells BGFX to select the default backend for the running platform
+   bool backendMatched = false;
+   for (int i = 0; i < nRendererSupported; ++i)
+      if (gfxBackend == bgfxRendererName(supportedRenderers[i]))
+      {
+         init.type = supportedRenderers[i];
+         backendMatched = true;
+      }
+   // Valid GfxBackend values: 'Default' (let BGFX auto-select the platform default) plus the backends
+   // usable on this platform (same list as the in-game graphics settings).
+   string validBackends = "Default"s;
+   for (const string& name : GetSelectableBackendNames())
+      validBackends += ", " + name;
+   // The setting is case sensitive and an unknown/unsupported value silently falls back to the platform
+   // default, so warn rather than leave the user guessing (e.g. 'opengl' instead of 'OpenGL').
+   if (!backendMatched && !gfxBackend.empty() && gfxBackend != "Default"s) {
+      PLOGW << "Ignoring unknown or unsupported graphics backend '" << gfxBackend << "' (case sensitive), using platform default. Valid values: " << validBackends;
+   }
+   if (init.type == bgfx::RendererType::Noop)
+      init.type = bgfx::RendererType::Count;
+   if (g_pplayer->m_vrDevice == nullptr)
+   {
+      // Requested only: BGFX may fall back to another backend if the requested one cannot initialize. The
+      // backend actually selected is logged from the render thread once BGFX is initialized ("BGFX
+      // initialized using ... backend").
+      PLOGI << "Requested graphics backend: " << (init.type == bgfx::RendererType::Count ? "Default (auto-selected by BGFX)"s : bgfxRendererName(init.type))
+            << " (valid values: " << validBackends << ')';
+   }
+
+   init.callback = &m_bgfxCallback;
+   init.fallback = true;
+   init.swapChain.width = swapchainWnd->GetPixelWidth();
+   init.swapChain.height = swapchainWnd->GetPixelHeight();
+   init.platformData.context = nullptr;
+   #if BX_PLATFORM_LINUX || BX_PLATFORM_BSD
+   if (SDL_GetCurrentVideoDriver() == "x11"sv) {
+      init.swapChain.ndt = SDL_GetPointerProperty(SDL_GetWindowProperties(swapchainWnd->GetCore()), SDL_PROP_WINDOW_X11_DISPLAY_POINTER, NULL);
+      init.swapChain.nwh = (void*)SDL_GetNumberProperty(SDL_GetWindowProperties(swapchainWnd->GetCore()), SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0);
+   }
+   else if (SDL_GetCurrentVideoDriver() == "wayland"sv) {
+      init.platformData.type = bgfx::NativeWindowHandleType::Wayland;
+      init.swapChain.ndt = SDL_GetPointerProperty(SDL_GetWindowProperties(swapchainWnd->GetCore()), SDL_PROP_WINDOW_WAYLAND_DISPLAY_POINTER, NULL);
+      init.swapChain.nwh = SDL_GetPointerProperty(SDL_GetWindowProperties(swapchainWnd->GetCore()), SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, NULL);
+   }
+   #elif BX_PLATFORM_OSX
+   init.swapChain.nwh = SDL_GetRenderMetalLayer(SDL_CreateRenderer(swapchainWnd->GetCore(), "Metal"));
+   #elif BX_PLATFORM_IOS
+   init.swapChain.nwh = VPinballLib::VPinballLib::Instance().GetMetalLayer();
+   #elif BX_PLATFORM_ANDROID
+   init.swapChain.nwh = SDL_GetPointerProperty(SDL_GetWindowProperties(swapchainWnd->GetCore()), SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER, NULL);
+   #elif BX_PLATFORM_WINDOWS
+   init.swapChain.nwh = swapchainWnd->GetNativeHWND();
+   #elif BX_PLATFORM_STEAMLINK
+   init.swapChain.ndt = wmInfo.info.vivante.display;
+   init.swapChain.nwh = wmInfo.info.vivante.window;
+   #elif BX_PLATFORM_EMSCRIPTEN
+   init.swapChain.nwh = (void*)"#canvas";
+   #endif // BX_PLATFORM_
+   #ifdef DEBUG
+   // Disable Direct3D12 debug layer as it crashes on some NVIDIA drivers
+   init.debug = true && (init.type != bgfx::RendererType::Direct3D12);
+   //init.profile = true;
+   #endif
+
+   ResetActiveView();
+
+   m_frameMutex.lock();
+   m_renderDeviceAlive = true;
+#ifdef __EMSCRIPTEN__
+   // The render thread owns the canvas (transferred as an OffscreenCanvas) since it is the one creating the WebGPU surface
+   CanvasRenderHost::Get().Run([this, init] { RenderThread(this, init); });
+#else
+   m_renderThread = std::thread(&RenderThread, this, init);
+#endif
+   while (!m_rendererInitialized.try_acquire())
+   {
+      g_pplayer->ProcessOSMessages(false);
+#ifdef __EMSCRIPTEN__
+      emscripten_sleep(1);
+#else
+      Sleep(0);
+#endif
+   }
+   m_useLowPrecision = bgfx::getRendererType() == bgfx::RendererType::OpenGLES;
+
+#elif defined(ENABLE_OPENGL)
+   ///////////////////////////////////
+   // OpenGL device initialization
+   const SDL_DisplayMode* mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(m_outputWnd[0]->GetCore()));
+   if (mode == nullptr)
+   {
+      ShowError("Failed to setup OpenGL context");
+      exit(-1);
+   }
+   colorFormat back_buffer_format;
+   switch (mode->format)
+   {
+   case SDL_PIXELFORMAT_RGB565: back_buffer_format = colorFormat::RGB5; break;
+   case SDL_PIXELFORMAT_XRGB8888: back_buffer_format = colorFormat::RGB8; break;
+   case SDL_PIXELFORMAT_ARGB8888: back_buffer_format = colorFormat::RGBA8; break;
+   case SDL_PIXELFORMAT_ARGB2101010: back_buffer_format = colorFormat::RGBA10; break;
+   #ifdef __OPENGLES__
+   case SDL_PIXELFORMAT_ABGR8888: back_buffer_format = colorFormat::RGBA8; break;
+   case SDL_PIXELFORMAT_RGBX8888: back_buffer_format = colorFormat::RGBA8; break;
+   case SDL_PIXELFORMAT_RGBA8888: back_buffer_format = colorFormat::RGBA8; break;
+   #endif
+   default:
+   {
+      ShowError("Invalid Output format: " + std::to_string(mode->format));
+      exit(-1);
+   }
+   }
+
+   memset(m_samplerStateCache, 0, sizeof(m_samplerStateCache));
+
+   #if defined(__OPENGLES__) || (defined(__APPLE__) && (defined(TARGET_OS_IOS) && TARGET_OS_IOS))
+   m_useLowPrecision = true;
+   #else
+   m_useLowPrecision = false;
+   #endif
+
+   // FIXME We only set bit depth for fullscreen desktop modes (otherwise, use the desktop bit depth)
+   int channelDepth = m_outputWnd[0]->GetBitDepth() == 32 ?  8 :
+                      m_outputWnd[0]->GetBitDepth() == 30 ? 10 :
+                                                             5;
+   if (m_outputWnd[0]->GetWindowMode() == VPX::Window::WindowMode::ExclusiveFullscreen)
+   {
+      SDL_GL_SetAttribute(SDL_GL_RED_SIZE, channelDepth);
+      SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, channelDepth);
+      SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, channelDepth);
+      SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 0);
+      SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
+   }
+
+   // Multisampling is performed on the offscreen buffers, not the window framebuffer
+   SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, 0);
+   SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, 0);
+
+   #ifndef __OPENGLES__
+      #if defined(__APPLE__) && defined(TARGET_OS_MAC)
+         SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+         SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG);
+         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
+      #else
+         SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+         //This would enforce a 4.1 context, disabling all recent features (storage buffers, debug information,...)
+         //SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+         //SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
+      #endif
+   #else
+      SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+      SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+      SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+   #endif
+
+   SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+
+   m_sdl_context = SDL_GL_CreateContext(m_outputWnd[0]->GetCore());
+
+   SDL_GL_MakeCurrent(m_outputWnd[0]->GetCore(), m_sdl_context);
+
+   #ifndef __OPENGLES__
+   if (!gladLoadGL((GLADloadfunc)SDL_GL_GetProcAddress))
+   #else
+   if (!gladLoadGLES2((GLADloadfunc)SDL_GL_GetProcAddress))
+   #endif
+   {
+      ShowError("Glad failed");
+      exit(-1);
+   }
+
+   #ifdef __STANDALONE__
+   unsigned int num_exts_i = 0;
+   glad_glGetIntegerv(GL_NUM_EXTENSIONS, (int*) &num_exts_i);
+   PLOGD.printf("%d extensions available", num_exts_i);
+   for(int index = 0; index < num_exts_i; index++) {
+      PLOGD << glad_glGetStringi(GL_EXTENSIONS, index);
+   }
+   #ifdef __OPENGLES__
+   int range[2];
+   int precision;
+   glGetShaderPrecisionFormat(GL_VERTEX_SHADER, GL_HIGH_FLOAT, range, &precision);
+   PLOGD.printf("Vertex shader high precision float range: %d %d precision: %d", range[0], range[1], precision);
+   glGetShaderPrecisionFormat(GL_FRAGMENT_SHADER, GL_HIGH_FLOAT, range, &precision);
+   PLOGD.printf("Fragment shader high precision float range: %d %d precision: %d", range[0], range[1], precision);
+   #endif
+   #endif
+
+   const char* renderer = (char*)glGetString(GL_RENDERER);
+   const char* vendor = (char*)glGetString(GL_VENDOR);
+   if (renderer)
+      m_GPU_name = renderer;
+   if (vendor)
+      m_driver_name = vendor;
+
+   int gl_majorVersion = 0;
+   int gl_minorVersion = 0;
+   glGetIntegerv(GL_MAJOR_VERSION, &gl_majorVersion);
+   glGetIntegerv(GL_MINOR_VERSION, &gl_minorVersion);
+
+   #ifndef __STANDALONE__
+   if (gl_majorVersion < 4 || (gl_majorVersion == 4 && gl_minorVersion < 3))
+   {
+      const string errorMsg = "Your graphics card only supports OpenGL " + std::to_string(gl_majorVersion) + '.' + std::to_string(gl_minorVersion) + ", but VPX requires OpenGL 4.3 or newer.";
+      ShowError(errorMsg);
+      exit(-1);
+   }
+   #endif
+
+   m_driver_name += "(OpenGL " + std::to_string(gl_majorVersion) + '.' + std::to_string(gl_minorVersion) + ')';
+
+   m_GLversion = gl_majorVersion * 100 + gl_minorVersion;
+
+   // Enable debugging layer of OpenGL
+   #if defined(_DEBUG) && !defined(__OPENGLES__)
+   glEnable(GL_DEBUG_OUTPUT); // on its own is the 'fast' version
+   //glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS); // callback is in sync with errors, so a breakpoint can be placed on the callback in order to get a stacktrace for the GL error
+   if (glad_glDebugMessageCallback)
+   {
+      glDebugMessageCallback(GLDebugMessageCallback, nullptr);
+   }
+   #endif
+   #if 0
+   glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DONT_CARE, 0, nullptr, GL_FALSE); // disable all
+   glDebugMessageControl(GL_DEBUG_SOURCE_API, GL_DEBUG_TYPE_ERROR, GL_DONT_CARE, 0, nullptr, GL_TRUE); // enable only errors
+   #endif
+
+   // Flip scheduling: 0 for immediate, 1 for synchronized with the vertical retrace, -1 for adaptive vsync (i.e. synchronized on vsync except for late frame)
+   switch (syncMode)
+   {
+   case VideoSyncMode::VSM_NONE: SDL_GL_SetSwapInterval(0); break;
+   case VideoSyncMode::VSM_VSYNC: SDL_GL_SetSwapInterval(1); break;
+   case VideoSyncMode::VSM_ADAPTIVE_VSYNC: SDL_GL_SetSwapInterval(-1); break;
+   case VideoSyncMode::VSM_FRAME_PACING: SDL_GL_SetSwapInterval(0); break;
+   default: break;
+   }
+
+   m_maxaniso = 0;
+   glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY, &m_maxaniso);
+   int max_frag_unit, max_combined_unit;
+   glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &max_frag_unit);
+   glGetIntegerv(GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS, &max_combined_unit);
+   int n_tex_units = min(max_frag_unit, max_combined_unit);
+   for (int i = 0; i < n_tex_units; i++)
+   {
+      Sampler::SamplerBinding* binding = new Sampler::SamplerBinding();
+      binding->unit = i;
+      binding->use_rank = i;
+      binding->sampler = nullptr;
+      binding->filter = SamplerFilter::SF_UNDEFINED;
+      binding->clamp_u = SamplerAddressMode::SA_UNDEFINED;
+      binding->clamp_v = SamplerAddressMode::SA_UNDEFINED;
+      m_samplerBindings.push_back(binding);
+   }
+
+   SetRenderState(RenderState::ZFUNC, RenderState::Z_LESSEQUAL);
+
+   // Retrieve a reference to the back buffer.
+   wnd->SetBackBuffer(new RenderTarget(this, SurfaceType::RT_DEFAULT, wnd->GetWidth(), wnd->GetHeight(), back_buffer_format));
+
+#elif defined(ENABLE_DX9)
+   ///////////////////////////////////
+   // DirectX 9 device initialization
+
+   m_pD3DEx = nullptr;
+   m_pD3DDeviceEx = nullptr;
+
+   m_useLowPrecision = false;
+
+   HRESULT hr = Direct3DCreate9Ex(D3D_SDK_VERSION, &m_pD3DEx);
+   if (FAILED(hr) || (m_pD3DEx == nullptr))
+   {
+      ShowError("Could not create D3D9Ex object.");
+      throw 0;
+   }
+   m_pD3DEx->QueryInterface(__uuidof(IDirect3D9), reinterpret_cast<void**>(&m_pD3D));
+
+   constexpr UINT adapterId = D3DADAPTER_DEFAULT;
+
+   D3DADAPTER_IDENTIFIER9 adapterInfo;
+   if (SUCCEEDED(m_pD3DEx->GetAdapterIdentifier(adapterId, 0, &adapterInfo)))
+   {
+      m_GPU_name = adapterInfo.Description;
+      m_driver_name = adapterInfo.Driver;
+   }
+
+   constexpr D3DDEVTYPE devtype = D3DDEVTYPE_HAL;
+   D3DCAPS9 caps;
+   m_pD3D->GetDeviceCaps(adapterId, devtype, &caps);
+
+    // check which parameters can be used for anisotropic filter
+    m_mag_aniso = (caps.TextureFilterCaps & D3DPTFILTERCAPS_MAGFANISOTROPIC) != 0;
+    m_maxaniso = caps.MaxAnisotropy;
+    memset(m_bound_filter, 0xCC, TEXTURESET_STATE_CACHE_SIZE * sizeof(SamplerFilter));
+    memset(m_bound_clampu, 0xCC, TEXTURESET_STATE_CACHE_SIZE * sizeof(SamplerAddressMode));
+    memset(m_bound_clampv, 0xCC, TEXTURESET_STATE_CACHE_SIZE * sizeof(SamplerAddressMode));
+
+    if (((caps.TextureCaps & D3DPTEXTURECAPS_NONPOW2CONDITIONAL) != 0) || ((caps.TextureCaps & D3DPTEXTURECAPS_POW2) != 0))
+        ShowError("D3D device does only support power of 2 textures");
+
+    // get the current display format
+    D3DFORMAT format;
+    if (m_outputWnd[0]->GetWindowMode() != VPX::Window::WindowMode::ExclusiveFullscreen)
+    {
+       D3DDISPLAYMODE mode;
+       CHECKD3D(m_pD3D->GetAdapterDisplayMode(adapterId, &mode));
+       format = mode.Format;
+    }
+    else
+    {
+       format = m_outputWnd[0]->GetBitDepth() == 32 ? D3DFMT_X8R8G8B8 :
+                m_outputWnd[0]->GetBitDepth() == 30 ? D3DFMT_A2R10G10B10 :
+                                                      D3DFMT_R5G6B5;
+    }
+    colorFormat back_buffer_format;
+    switch (format)
+    {
+    case D3DFMT_R5G6B5: back_buffer_format = colorFormat::RGB5; break;
+    case D3DFMT_X8R8G8B8: back_buffer_format = colorFormat::RGB8; break;
+    case D3DFMT_A8R8G8B8: back_buffer_format = colorFormat::RGBA8; break;
+    case D3DFMT_A2R10G10B10: back_buffer_format = colorFormat::RGBA10; break;
+    default:
+    {
+        ShowError("Invalid Output format: " + std::to_string(format));
+        exit(-1);
+    }
+    }
+
+    D3DPRESENT_PARAMETERS params;
+    params.BackBufferWidth = wnd->GetWidth();
+    params.BackBufferHeight = wnd->GetHeight();
+    params.BackBufferFormat = format;
+    params.BackBufferCount = 1;
+    params.MultiSampleType = D3DMULTISAMPLE_NONE;
+    params.MultiSampleQuality = 0;
+    params.SwapEffect = D3DSWAPEFFECT_DISCARD;
+    params.hDeviceWindow = m_outputWnd[0]->GetNativeHWND();
+    params.Windowed = m_outputWnd[0]->GetWindowMode() != VPX::Window::WindowMode::ExclusiveFullscreen;
+    params.EnableAutoDepthStencil = FALSE;
+    params.AutoDepthStencilFormat = D3DFMT_UNKNOWN; // ignored
+    params.Flags = /*fullscreen ? D3DPRESENTFLAG_LOCKABLE_BACKBUFFER :*/ /*(stereo3D ?*/ 0 /*: D3DPRESENTFLAG_DISCARD_DEPTHSTENCIL)*/
+       ; // D3DPRESENTFLAG_LOCKABLE_BACKBUFFER only needed for SetDialogBoxMode() below, but makes rendering slower on some systems :/
+    params.FullScreen_RefreshRateInHz = m_outputWnd[0]->GetWindowMode() == VPX::Window::WindowMode::ExclusiveFullscreen ? (UINT)m_outputWnd[0]->GetRefreshRate() : 0;
+    params.PresentationInterval = syncMode == VideoSyncMode::VSM_VSYNC ? D3DPRESENT_INTERVAL_ONE : D3DPRESENT_INTERVAL_IMMEDIATE;
+
+   // check if our HDR texture format supports/does sRGB conversion on texture reads, which must NOT be the case as we always set SRGBTexture=true independent of the format!
+   hr = m_pD3D->CheckDeviceFormat(adapterId, devtype, params.BackBufferFormat, D3DUSAGE_QUERY_SRGBREAD, D3DRTYPE_TEXTURE, (D3DFORMAT)colorFormat::RGBA32F);
+   if (SUCCEEDED(hr))
+      ShowError("D3D device does support D3DFMT_A32B32G32R32F SRGBTexture reads (which leads to wrong tex colors)");
+   // now the same for our LDR/8bit texture format the other way round
+   hr = m_pD3D->CheckDeviceFormat(adapterId, devtype, params.BackBufferFormat, D3DUSAGE_QUERY_SRGBREAD, D3DRTYPE_TEXTURE, (D3DFORMAT)colorFormat::RGBA8);
+   if (!SUCCEEDED(hr))
+      ShowError("D3D device does not support D3DFMT_A8R8G8B8 SRGBTexture reads (which leads to wrong tex colors)");
+
+   // check if auto generation of mipmaps can be used, otherwise will be done via d3dx
+   m_autogen_mipmap = (caps.Caps2 & D3DCAPS2_CANAUTOGENMIPMAP) != 0;
+   if (m_autogen_mipmap)
+      m_autogen_mipmap = (m_pD3D->CheckDeviceFormat(adapterId, devtype, params.BackBufferFormat, textureUsage::AUTOMIPMAP, D3DRTYPE_TEXTURE, (D3DFORMAT)colorFormat::RGBA8) == D3D_OK);
+
+   //m_autogen_mipmap = false; //!! could be done to support correct sRGB/gamma correct generation of mipmaps which is not possible with auto gen mipmap in DX9! at the moment disabled, as the sRGB software path is super slow for similar mipmap filter quality
+
+   #ifndef DISABLE_FORCE_NVIDIA_OPTIMUS
+   if (!NVAPIinit && NvAPI_Initialize() == NVAPI_OK)
+      NVAPIinit = true;
+   #endif
+
+   // Determine if INTZ is supported
+   m_INTZ_support = (m_pD3D->CheckDeviceFormat(adapterId, devtype, params.BackBufferFormat, D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_TEXTURE, ((D3DFORMAT)(MAKEFOURCC('I','N','T','Z'))))) == D3D_OK;
+
+   // check if requested MSAA is possible
+   DWORD MultiSampleQualityLevels;
+   if (!SUCCEEDED(m_pD3D->CheckDeviceMultiSampleType(adapterId,
+      devtype, params.BackBufferFormat,
+      params.Windowed, params.MultiSampleType, &MultiSampleQualityLevels)))
+   {
+      ShowError("D3D device does not support this MultiSampleType");
+      params.MultiSampleType = D3DMULTISAMPLE_NONE;
+      params.MultiSampleQuality = 0;
+   }
+   else
+      params.MultiSampleQuality = min(params.MultiSampleQuality, MultiSampleQualityLevels);
+
+   const bool softwareVP = g_settingsService.GetActiveSettings().GetPlayer_SoftwareVertexProcessing();
+   const DWORD flags = softwareVP ? D3DCREATE_SOFTWARE_VERTEXPROCESSING : D3DCREATE_HARDWARE_VERTEXPROCESSING;
+
+   // Create the D3Dex device. This optionally goes to the proper fullscreen mode.
+   // It also creates the default swap chain (front and back buffer).
+   {
+      D3DDISPLAYMODEEX mode;
+      mode.Size = sizeof(D3DDISPLAYMODEEX);
+      if (m_outputWnd[0]->GetWindowMode() == VPX::Window::WindowMode::ExclusiveFullscreen)
+      {
+         mode.Format = params.BackBufferFormat;
+         mode.Width = params.BackBufferWidth;
+         mode.Height = params.BackBufferHeight;
+         mode.RefreshRate = params.FullScreen_RefreshRateInHz;
+         mode.ScanLineOrdering = D3DSCANLINEORDERING_PROGRESSIVE;
+      }
+
+      hr = m_pD3DEx->CreateDeviceEx(
+         adapterId,
+         devtype, m_outputWnd[0]->GetNativeHWND(),
+         flags /*| D3DCREATE_PUREDEVICE*/,
+         &params,
+         m_outputWnd[0]->GetWindowMode() == VPX::Window::WindowMode::ExclusiveFullscreen ? &mode : nullptr,
+         &m_pD3DDeviceEx);
+      if (FAILED(hr))
+      {
+         if (m_outputWnd[0]->GetWindowMode() == VPX::Window::WindowMode::ExclusiveFullscreen)
+         {
+            const int result = GetSystemMetrics(SM_REMOTESESSION);
+            const bool isRemoteSession = (result != 0);
+            if (isRemoteSession)
+               ShowError("Try disabling exclusive Fullscreen Mode for Remote Desktop Connections");
+         }
+         ReportFatalError(hr, __FILE__, __LINE__);
+      }
+
+      m_pD3DDeviceEx->QueryInterface(__uuidof(IDirect3DDevice9), reinterpret_cast<void**>(&m_pD3DDevice));
+
+      // Get the display mode so that we can report back the actual refresh rate.
+      // Not done anymore as the refresh rate is validated before creation
+      // CHECKD3D(m_pD3DDeviceEx->GetDisplayModeEx(0, &mode, nullptr)); //!! what is the actual correct value for the swapchain here?
+      // refreshrate = mode.RefreshRate;
+   }
+
+   if (maxPrerenderedFrames > 0 && maxPrerenderedFrames <= 20)
+   {
+      CHECKD3D(m_pD3DDeviceEx->SetMaximumFrameLatency(maxPrerenderedFrames));
+   }
+
+   // Retrieve a reference to the back buffer.
+   wnd->SetBackBuffer(new RenderTarget(this, SurfaceType::RT_DEFAULT, wnd->GetWidth(), wnd->GetHeight(), back_buffer_format));
+
+   /*if (m_outputWnd[0]->GetWindowMode() == WindowMode::ExclusiveFullscreen)
+       hr = m_pD3DDevice->SetDialogBoxMode(TRUE);*/ // needs D3DPRESENTFLAG_LOCKABLE_BACKBUFFER, but makes rendering slower on some systems :/
+#endif
+
+   // Substitute for anything that has no valid texture to upload (e.g. out of mem):
+   // An 8x8 magenta checker tex to be recognizable however far it gets stretched. Should even this fail, the machine is completely out of memory
+   m_fallbackTexture = BaseTexture::Create(8, 8, BaseTexture::Format::SRGBA);
+   if (m_fallbackTexture == nullptr)
+      ReportError("Fatal Error: unable to create the fallback texture!"s, -1, __FILE__, __LINE__);
+   else
+   {
+      uint32_t* const __restrict texels = static_cast<uint32_t*>(m_fallbackTexture->data());
+      for (unsigned int i = 0; i < 8u * 8u; ++i)
+         texels[i] = ((i ^ (i >> 3u)) & 1u) ? 0xFFFF00FFu : 0xFF400040u;
+   }
+
+   // Create default texture
+   {
+      std::shared_ptr<BaseTexture> surf = BaseTexture::Create(1, 1, BaseTexture::Format::RGBA);
+      if (surf)
+         memset(surf->data(), 0, 4);
+      m_nullTexture = std::make_shared<Sampler>(this, "Null"s, OrFallback(surf), false);
+   }
+
+   // create default vertex declarations for shaders
+   #if defined(ENABLE_BGFX)
+   m_pVertexTexelDeclaration = new bgfx::VertexLayout; // TODO remove Pos/TexCoord format and only use one Pos/Normal/TexCoord
+   m_pVertexTexelDeclaration->begin()
+      .add(bgfx::Attrib::Position, 3, bgfx::AttribType::Float)
+      .add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float)
+      .end();
+   m_pVertexNormalTexelDeclaration = new bgfx::VertexLayout;
+   m_pVertexNormalTexelDeclaration->begin()
+      .add(bgfx::Attrib::Position, 3, bgfx::AttribType::Float)
+      .add(bgfx::Attrib::Normal, 3, bgfx::AttribType::Float)
+      .add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float)
+      .end();
+   // Matches ImDrawVert (and VertexUI): 2D position, texcoords, packed RGBA color normalized to [0,1]
+   m_pVertexImGuiDeclaration = new bgfx::VertexLayout;
+   m_pVertexImGuiDeclaration->begin()
+      .add(bgfx::Attrib::Position, 2, bgfx::AttribType::Float)
+      .add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float)
+      .add(bgfx::Attrib::Color0, 4, bgfx::AttribType::Uint8, true)
+      .end();
+#elif defined(ENABLE_DX9)
+   CHECKD3D(m_pD3DDevice->CreateVertexDeclaration(VertexTexelElement, &m_pVertexTexelDeclaration));
+   CHECKD3D(m_pD3DDevice->CreateVertexDeclaration(VertexNormalTexelElement, &m_pVertexNormalTexelDeclaration));
+   CHECKD3D(m_pD3DDevice->CreateVertexDeclaration(VertexImGuiElement, &m_pVertexImGuiDeclaration));
+#endif
+
+   // Vertex buffers
+   static constexpr float verts[4 * 5] =
+   {
+       1.0f,  1.0f, 0.0f, 1.0f, 0.0f,
+      -1.0f,  1.0f, 0.0f, 0.0f, 0.0f,
+       1.0f, -1.0f, 0.0f, 1.0f, 1.0f,
+      -1.0f, -1.0f, 0.0f, 0.0f, 1.0f
+   };
+   std::shared_ptr<VertexBuffer> quadVertexBuffer = std::make_shared<VertexBuffer>(this, 4, verts, false, VertexFormat::VF_POS_TEX);
+   m_quadMeshBuffer = std::make_shared<MeshBuffer>("Fullscreen Quad"s, quadVertexBuffer);
+
+   #if defined(ENABLE_OPENGL)
+   std::shared_ptr<VertexBuffer> quadPNTDynVertexBuffer = std::make_shared<VertexBuffer>(this, 4, nullptr, true, VertexFormat::VF_POS_NORMAL_TEX);
+   m_quadPNTDynMeshBuffer = std::make_shared<MeshBuffer>(quadPNTDynVertexBuffer);
+
+   std::shared_ptr<VertexBuffer> quadPTDynVertexBuffer = std::make_shared<VertexBuffer>(this, 4, nullptr, true, VertexFormat::VF_POS_TEX);
+   m_quadPTDynMeshBuffer = std::make_shared<MeshBuffer>(quadPTDynVertexBuffer);
+   #endif
+
+   // Force applying a defined initial render state
+   m_current_renderstate.m_state = (~m_renderstate.m_state) & ((1 << 21) - 1);
+   m_current_renderstate.m_depthBias = m_renderstate.m_depthBias - 1.0f;
+   ApplyRenderStates();
+   
+   // Ensure we have a VSync source for frame pacing
+   bool hasVSync = false;
+   #if !defined(__STANDALONE__) && !defined(ENABLE_BGFX)
+      if (m_dwm_enabled)
+      {
+         PLOGI << "VSync source set to Windows Desktop compositor (DwmFlush)";
+         hasVSync = true;
+      }
+   #endif
+   #if defined(ENABLE_DX9)
+      else
+      {
+         PLOGI << "VSync source set to DX9Ex WaitForBlank";
+         hasVSync = true;
+      }
+   #elif defined(ENABLE_OPENGL) && !defined(__STANDALONE__)
+      // DXGI VSync source (Windows 7+, only used for Win32 SDL with OpenGL)
+      else if (syncMode == VideoSyncMode::VSM_FRAME_PACING)
+      {
+         DXGIRegistry::Output* out = m_DXGIRegistry.GetForWindow(m_outputWnd[0]->GetNativeHWND());
+         if (out != nullptr)
+            m_DXGIOutput = out->m_Output;
+         if (m_DXGIOutput != nullptr)
+         {
+            PLOGI << "VSync source set to DXGI WaitForBlank";
+            hasVSync = true;
+         }
+      }
+   #elif defined(ENABLE_BGFX)
+      // BGFX implements frame pacing by monitoring frames in flight (instead of relying on a VSync source)
+      hasVSync = true;
+   #endif
+   
+   if (syncMode == VideoSyncMode::VSM_FRAME_PACING && !hasVSync)
+   {
+      // This may happen on some old config where DWM is disabled
+      ShowError("Failed to create the synchronization device.\r\nSynchronization switched to adaptive sync.");
+      PLOGE << "Failed to create the synchronization device for frame pacing. Synchronization switched to adaptive sync.";
+      syncMode = VideoSyncMode::VSM_ADAPTIVE_VSYNC;
+      #if defined(ENABLE_OPENGL)
+      SDL_GL_SetSwapInterval(-1);
+      #endif
+   }
+
+   m_uiShader = new Shader(this, Shader::UI_SHADER, m_nEyes == 2);
+   m_basicShader = new Shader(this, Shader::BASIC_SHADER, m_nEyes == 2);
+   m_ballShader = new Shader(this, Shader::BALL_SHADER, m_nEyes == 2);
+   m_DMDShader = new Shader(this, Shader::DMD_SHADER, m_nEyes == 2);
+   m_flasherShader = new Shader(this, Shader::FLASHER_SHADER, m_nEyes == 2);
+   m_lightShader = new Shader(this, Shader::LIGHT_SHADER, m_nEyes == 2);
+   m_stereoShader = m_nEyes == 2 ? new Shader(this, Shader::STEREO_SHADER, true) : nullptr;
+   m_FBShader = new Shader(this, Shader::POSTPROCESS_SHADER, m_nEyes == 2);
+
+   if ((m_stereoShader != nullptr && m_stereoShader->HasError()) || m_basicShader->HasError() || m_ballShader->HasError() || m_DMDShader->HasError() || m_FBShader->HasError()
+      || m_flasherShader->HasError() || m_lightShader->HasError())
+   {
+      ReportError("Fatal Error: shader compilation failed!"s, -1, __FILE__, __LINE__);
+      throw(-1);
+   }
+
+   // Initialize uniform to default value
+   m_basicShader->SetVector(ShaderUniform::staticColor_Alpha, 1.0f, 1.0f, 1.0f, 1.0f); // No tinting
+   // FIXME XR
+   #ifndef ENABLE_XR
+   m_DMDShader->SetFloat(ShaderUniform::alphaTestValue, 1.0f); // No alpha clipping
+   #endif
+
+   #if !defined(__OPENGLES__)
+      // Always load the (small) SMAA textures since SMAA can be toggled at runtime through the live UI
+      UploadAndSetSMAATextures();
+   #endif
+
+   m_renderFrame = std::make_unique<RenderFrame>(this);
+}
+
+RenderDevice::~RenderDevice()
+{
+   // Wait for the asynchronous vertical blank waits (at most a frame), which write to this device
+   while (m_pendingVSyncWaits > 0)
+      std::this_thread::yield();
+
+   #if defined(ENABLE_BGFX)
+      // Suspend rendering before deleting anything that could be used
+      m_renderDeviceAlive = false;
+      m_frameReadySem.release();
+      // Wait for the render thread to actually leave its render loop: it may still be mid-frame (using the
+      // shaders, meshes and textures freed below) since it only re-checks m_renderDeviceAlive between frames
+      m_renderThreadStopped.acquire();
+   #endif
+
+   m_quadMeshBuffer = nullptr;
+
+   #if defined(ENABLE_DX9)
+      m_pD3DDevice->SetStreamSource(0, nullptr, 0, 0);
+      m_pD3DDevice->SetIndices(nullptr);
+      m_pD3DDevice->SetVertexShader(nullptr);
+      m_pD3DDevice->SetPixelShader(nullptr);
+      m_pD3DDevice->SetFVF(D3DFVF_XYZ);
+      m_pD3DDevice->SetDepthStencilSurface(nullptr);
+      SAFE_RELEASE(m_pVertexTexelDeclaration);
+      SAFE_RELEASE(m_pVertexNormalTexelDeclaration);
+      SAFE_RELEASE(m_pVertexImGuiDeclaration);
+#endif
+
+      delete m_uiShader;
+      m_uiShader = nullptr;
+      delete m_basicShader;
+      m_basicShader = nullptr;
+      delete m_DMDShader;
+      m_DMDShader = nullptr;
+      delete m_FBShader;
+      m_FBShader = nullptr;
+      delete m_stereoShader;
+      m_stereoShader = nullptr;
+      delete m_flasherShader;
+      m_flasherShader = nullptr;
+      delete m_lightShader;
+      m_lightShader = nullptr;
+      delete m_ballShader;
+      m_ballShader = nullptr;
+
+      m_nullTexture = nullptr;
+      m_SMAAareaTexture = nullptr;
+      m_SMAAsearchTexture = nullptr;
+      m_texMan.UnloadAll();
+#if defined(ENABLE_BGFX)
+      // Samplers still queued here own BGFX textures: release them before BGFX is shut down
+      m_pendingTextureUploads.clear();
+#endif
+
+      m_renderFrame = nullptr;
+
+      for (auto wnd : m_outputWnd)
+      {
+         delete wnd->GetBackBuffer();
+         wnd->SetBackBuffer(nullptr);
+      }
+
+#if defined(ENABLE_BGFX)
+   delete m_pVertexTexelDeclaration;
+   delete m_pVertexNormalTexelDeclaration;
+   delete m_pVertexImGuiDeclaration;
+
+   for (bgfx::ProgramHandle& program : m_mipmapPrograms)
+      if (bgfx::isValid(program))
+         bgfx::destroy(program);
+
+   // Shutdown BGFX once all native resources have been cleaned up
+   m_rendererInitialized.release();
+   while (!m_renderDeviceAlive)
+   {
+      g_pplayer->ProcessOSMessages(false);
+#ifdef __EMSCRIPTEN__
+      emscripten_sleep(1);
+#else
+      Sleep(0);
+#endif
+   }
+#ifdef __EMSCRIPTEN__
+   CanvasRenderHost::Get().Wait();
+#else
+   if (m_renderThread.joinable())
+      m_renderThread.join();
+#endif
+
+#elif defined(ENABLE_OPENGL)
+   m_quadPNTDynMeshBuffer = nullptr;
+   m_quadPTDynMeshBuffer = nullptr;
+
+   for (auto binding : m_samplerBindings)
+   {
+      std::shared_ptr<const Sampler> sampler = binding->sampler;
+      if (sampler)
+         const_cast<Sampler*>(sampler.get())->Unbind();
+      delete binding;
+   }
+   m_samplerBindings.clear();
+
+   for (size_t i = 0; i < std::size(m_samplerStateCache); i++)
+   {
+      if (m_samplerStateCache[i] != 0)
+      {
+         glDeleteSamplers(1, &m_samplerStateCache[i]);
+         m_samplerStateCache[i] = 0;
+      }
+   }
+   
+   SDL_GL_DestroyContext(m_sdl_context);
+
+   assert(m_sharedVAOs.empty());
+
+#elif defined(ENABLE_DX9)
+   // Check for resource leak on debug builds
+   #ifdef _DEBUG
+   IDirect3DSwapChain9* swapChain;
+   CHECKD3D(m_pD3DDevice->GetSwapChain(0, &swapChain));
+
+   D3DPRESENT_PARAMETERS pp;
+   CHECKD3D(swapChain->GetPresentParameters(&pp));
+   SAFE_RELEASE(swapChain);
+   pp.SwapEffect = D3DSWAPEFFECT_DISCARD;
+
+   // idea: device can't be reset if there are still allocated resources
+   HRESULT hr = m_pD3DDevice->Reset(&pp);
+   if (FAILED(hr))
+   {
+      ShowError("WARNING! Direct3D resource leak detected!");
+   }
+   #endif
+
+   SAFE_RELEASE_NO_RCC(m_pD3DDeviceEx);
+   #ifdef DEBUG_REFCOUNT_TRIGGER
+   SAFE_RELEASE(m_pD3DDevice);
+   #else
+   FORCE_RELEASE(m_pD3DDevice); //!! why is this necessary for some setups? is the refcount still off for some settings?
+   #endif
+
+   #ifndef DISABLE_FORCE_NVIDIA_OPTIMUS
+   if (NVAPIinit) //!! meh
+      CHECKNVAPI(NvAPI_Unload());
+   NVAPIinit = false;
+   #endif
+
+   SAFE_RELEASE_NO_RCC(m_pD3DEx);
+   #ifdef DEBUG_REFCOUNT_TRIGGER
+   SAFE_RELEASE(m_pD3D);
+   #else
+   FORCE_RELEASE(m_pD3D); //!! why is this necessary for some setups? is the refcount still off for some settings?
+   #endif
+
+   /*
+    * D3D sets the FPU to single precision/round to nearest int mode when it's initialized,
+    * but doesn't bother to reset the FPU when it's destroyed. We reset it manually here.
+    */
+   _fpreset();
+#endif
+
+   // Delete the desktop display window we eventually created in constructor, only now that the render
+   // thread is fully stopped (under BGFX, its swapchain rendering to this window is destroyed by
+   // bgfx::shutdown in the render thread, so the native window must outlive it)
+   if (g_pplayer->IsVR() && m_outputWnd.size() > 1)
+      delete m_outputWnd[1];
+
+   assert(m_pendingSharedIndexBuffers.empty());
+   assert(m_pendingSharedVertexBuffers.empty());
+}
+
+void RenderDevice::AddWindow(VPX::Window* wnd)
+{
+   assert(wnd->GetBackBuffer() == nullptr);
+
+#if defined(ENABLE_BGFX)
+   if ((bgfx::getCaps()->supported & BGFX_CAPS_SWAP_CHAIN) == 0)
+      return;
+   // HDR10 is not requested here, but SelectBackBufferFormat reuses the format of any backbuffer
+   // already on this display, so the playfield window can still hand back RGB10A2 - and BGFX derives
+   // the swapchain colorspace from the format. Such a window is HDR10/BT.2100 and has to report it
+   bgfx::TextureFormat::Enum bgfxFormat = SelectBackBufferFormat(wnd, bgfx::TextureFormat::Count, false);
+   const bool wcgBackBuffer = bgfxFormat == bgfx::TextureFormat::RGB10A2;
+   colorFormat vpxFormat = BGFXtoVPXTextureFormat(bgfxFormat);
+   PLOGD << "Creating BGFX swap chain for window " << SDL_GetWindowTitle(wnd->GetCore()) << " (" << wnd->GetPixelWidth() << 'x' << wnd->GetPixelHeight() << " "
+         << bimg::getName(bimg::TextureFormat::Enum(bgfxFormat)) << ')';
+   SDL_Window* sdlWnd = wnd->GetCore();
+   void* nwh;
+#if BX_PLATFORM_LINUX || BX_PLATFORM_BSD
+   // Note: swapChainDesc.ndt is left NULL so the swap chain inherits the main window's native display type
+   if (SDL_GetCurrentVideoDriver() == "x11"sv) {
+      nwh = (void*)SDL_GetNumberProperty(SDL_GetWindowProperties(sdlWnd), SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0);
+   }
+   else if (SDL_GetCurrentVideoDriver() == "wayland"sv) {
+      nwh = SDL_GetPointerProperty(SDL_GetWindowProperties(sdlWnd), SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, NULL);
+   }
+#elif BX_PLATFORM_OSX
+   {
+      SDL_Renderer* renderer = SDL_GetRenderer(sdlWnd);
+      if (renderer == nullptr)
+         renderer = SDL_CreateRenderer(sdlWnd, "Metal");
+      nwh = SDL_GetRenderMetalLayer(renderer);
+   }
+#elif BX_PLATFORM_IOS
+   nwh = VPinballLib::VPinballLib::Instance().GetMetalLayer();
+#elif BX_PLATFORM_ANDROID
+   nwh = SDL_GetPointerProperty(SDL_GetWindowProperties(sdlWnd), SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER, NULL);
+#elif BX_PLATFORM_WINDOWS
+   nwh = wnd->GetNativeHWND();
+#elif BX_PLATFORM_STEAMLINK
+   nwh = wmInfo.info.vivante.window;
+#else
+   return;
+#endif // BX_PLATFORM_
+   bgfx::SwapChain swapChainDesc;
+   swapChainDesc.nwh = nwh;
+   swapChainDesc.width = wnd->GetPixelWidth();
+   swapChainDesc.height = wnd->GetPixelHeight();
+   swapChainDesc.formatColor = bgfxFormat;
+   bgfx::FrameBufferHandle fbh = bgfx::createFrameBuffer(swapChainDesc);
+   m_outputWnd.push_back(wnd);
+   wnd->SetBackBuffer(new RenderTarget(this, SurfaceType::RT_DEFAULT, fbh, BGFX_INVALID_HANDLE, bgfxFormat, BGFX_INVALID_HANDLE, bgfx::TextureFormat::Count,
+      "BackBuffer #" + std::to_string(m_outputWnd.size()), wnd->GetPixelWidth(), wnd->GetPixelHeight(), vpxFormat), wcgBackBuffer);
+   // Ancillary windows compose directly in sRGB (see Renderer::RenderAncillaryWindow), which only suits an sRGB backbuffer
+   // FIXME Correcting it needs the per window tonemapping pass, still disabled
+   if (wcgBackBuffer) {
+      PLOGW << "Window " << SDL_GetWindowTitle(wnd->GetCore()) << " shares an HDR10 display with the playfield window, its content may be too bright";
+   }
+#endif
+}
+
+void RenderDevice::RemoveWindow(VPX::Window* wnd)
+{
+   std::erase(m_outputWnd, wnd);
+}
+
+bool RenderDevice::DepthBufferReadBackAvailable() const
+{
+#if defined(ENABLE_OPENGL) || defined(ENABLE_BGFX)
+   return true;
+#elif defined(ENABLE_DX9)
+   if (m_INTZ_support && !m_useNvidiaApi)
+      return true;
+   // fall back to NVIDIAs NVAPI, only handle DepthBuffer ReadBack if API was initialized
+   return NVAPIinit;
+#endif
+}
+
+void RenderDevice::CaptureScreenshot(const vector<VPX::Window*>& wnd, const vector<std::filesystem::path>& filename, const std::function<void(bool)>& callback, int frameDelay)
+{
+   assert(frameDelay >= 1);
+   assert(wnd.size() == filename.size()); // Each requested window must have a target capture file
+   if (wnd.empty() || wnd.size() != filename.size())
+   {
+      PLOGE << "Invalid screenshot capture request.";
+      callback(false);
+      return;
+   }
+   {
+      // The render thread concurrently reads this state in its screenshot request loop and BGFX callback
+      std::lock_guard lock(m_screenshotMutex);
+      if (m_screenshotFilename.empty())
+      {
+         m_screenshotSuccess = true;
+         m_screenshotWindow = wnd;
+         m_screenshotFilename = filename;
+         m_screenshotCallback = callback;
+         m_screenshotFrameDelay = frameDelay;
+         return;
+      }
+   }
+   // Fire outside the lock as the callback may re-enter CaptureScreenshot or take other locks
+   PLOGE << "Screenshot capture already in progress.";
+   callback(false);
+}
+
+float RenderDevice::GetVisualLatency() const
+{
+   // FIXME implement for VR using OpenXR predicted display time
+   if (g_pplayer->m_vrDevice)
+   {
+      return 0.f;
+   }
+
+   // Visual latency is the sum of these 3 estimates:
+   // - finger to frame preparation latency => average estimate as half of the frame time (since the input is not synced to the frame, it can happen at any time during the frame, so on average at mid frame
+   // - render latency (frame preparation to frame presentation) => use BGFX estimate or estimate based on sync strategy (note that both ways are somewhat imprecise)
+   // - display latency (frame presentation to display) => varies a lot between displays, from just a few ms on high end gaming monitor to ~15ms on TV with gaming mode (and even more on cheaper TV or without gaming mode)
+   float delay = 0.5f / g_pplayer->GetTargetRefreshRate();
+#ifdef ENABLE_BGFX
+   if (m_renderLatency > 0.f)
+      delay += m_renderLatency;
+   else
+      delay += 2.f / g_pplayer->GetTargetRefreshRate();
+#else
+   if (g_pplayer->GetVideoSyncMode() == VideoSyncMode::VSM_VSYNC || g_pplayer->GetVideoSyncMode() == VideoSyncMode::VSM_ADAPTIVE_VSYNC)
+      delay += 5.f / g_pplayer->GetTargetRefreshRate();
+   else
+      delay += 2.f / g_pplayer->GetTargetRefreshRate();
+#endif
+   delay += 0.005f; // basic display latency estimate
+   return delay;
+}
+
+unsigned int RenderDevice::GetTargetFrameLength() const
+{
+   const VideoSyncMode syncMode = g_pplayer->GetVideoSyncMode();
+   if (syncMode == VideoSyncMode::VSM_FRAME_PACING)
+   {
+      // Frame pacing targets the display refresh rate
+      return static_cast<unsigned int>(1000000. / (double)m_outputWnd[0]->GetRefreshRate());
+   }
+   else if (syncMode == VideoSyncMode::VSM_VSYNC || syncMode == VideoSyncMode::VSM_ADAPTIVE_VSYNC)
+   {
+      if (g_pplayer->GetTargetRefreshRate() < m_outputWnd[0]->GetRefreshRate())
+      {
+         // The user has enabled VSync with a max FPS below the display FPS
+         return static_cast<unsigned int>(1000000. / (double)g_pplayer->GetTargetRefreshRate());
+      }
+      else
+      {
+         // The user has enabled VSync with a max FPS above the display FPS => target is the display FPS
+         return static_cast<unsigned int>(1000000. / (double)m_outputWnd[0]->GetRefreshRate());
+      }
+   }
+   else if (g_pplayer->GetTargetRefreshRate() < 10000.f)
+   {
+      // The user has disabled VSync with a custom target FPS
+      return static_cast<unsigned int>(1000000. / (double)g_pplayer->GetTargetRefreshRate());
+   }
+   else
+   {
+      // Unbound target FPS without any synchronization (so aiming at the slowest possible frame time)
+      return 0;
+   }
+}
+
+float RenderDevice::GetPredictedDisplayDelay() const
+{
+   const uint64_t now = usec();
+   if (g_pplayer->m_vrDevice)
+   {
+      // Use OpenXR display time prediction
+      const float nowS = (float)((double)now / 1000000.);
+      const float displayTimestamp = g_pplayer->m_vrDevice->GetPredictedDisplayTimestamp();
+      return nowS < displayTimestamp ? displayTimestamp - nowS : 0.f;
+   }
+   else if (const uint64_t targetFrameLength = GetTargetFrameLength(); targetFrameLength == 0)
+   {
+      // No synchronization (run as fast as possible), just disable predicted time correction
+      return 0.f;
+   }
+   else
+   {
+      // We evaluate the next frame presentation as the delay to next displayed frame (from a fixed reference) + an integral number of GPU queue frames
+      uint64_t delayToNextFrame = targetFrameLength - ((now - m_presentTimestampReference) % targetFrameLength);
+      #ifdef ENABLE_BGFX
+      if (delayToNextFrame < m_lastGPUFrameLength)
+         delayToNextFrame += targetFrameLength;
+      #else
+      if (delayToNextFrame < g_pplayer->m_renderProfiler->GetAvg(FrameProfiler::ProfileSection::PROFILE_RENDER_SUBMIT))
+         delayToNextFrame += targetFrameLength;
+      #endif
+      if (g_pplayer->GetVideoSyncMode() != VideoSyncMode::VSM_FRAME_PACING && g_settingsService.GetActiveSettings().GetPlayer_MaxPrerenderedFrames() > 1)
+      {
+         const uint64_t displayFrameLength = static_cast<uint64_t>(1000000. / (double)m_outputWnd[0]->GetRefreshRate());
+         delayToNextFrame += (g_settingsService.GetActiveSettings().GetPlayer_MaxPrerenderedFrames() - 1) * displayFrameLength;
+      }
+      // PLOGI << std::format("Display Delay: {:5.3f}ms / Now: {:5.3f}ms / VSync: {:5.3f}ms", delayToNextFrame / 1000., now / 1000., m_presentTimestampReference / 1000.);
+      return static_cast<float>(static_cast<double>(delayToNextFrame) / 1000000.);
+   }
+}
+
+void RenderDevice::WaitForVSync(const bool asynchronous)
+{
+   // - DWM can be either on or off for Windows Vista/7, it is always enabled for Windows 8+ except on stripped down versions of Windows like Ghost Spectre
+   // - Windows XP does not offer any way to sync beside the present parameter on device creation, so this is enforced there and the vsync parameter will be ignored here
+   //   (note that the present parameter does not directly sync: it schedules the flip on vsync, leading the GPU to block on another render call, since no backbuffer is available for drawing then)
+   auto lambda = [this]()
+   {
+#ifndef __STANDALONE__
+      #if !defined(ENABLE_BGFX)
+      if (m_dwm_enabled)
+         DwmFlush(); // Flush all commands submitted by this process including the 'Present' command. This actually syncs to the vertical blank
+      #endif
+      #if defined(ENABLE_OPENGL)
+      else if (m_DXGIOutput != nullptr)
+         m_DXGIOutput->WaitForVBlank();
+      #elif defined(ENABLE_DX9)
+      // When DWM is disabled (Windows Vista/7), exclusive fullscreen without DWM (pre-windows 10), special Windows builds with DWM stripped out (Ghost Spectre Windows 10)
+      else
+         m_pD3DDeviceEx->WaitForVBlank(0);
+      #endif
+#endif
+      m_presentTimestampReference = usec();
+      m_vsyncCount++; // Last: signals the vertical blank (and its timestamp) to the logic thread
+   };
+   if (asynchronous)
+   {
+      // The thread writes to this device after the vertical blank: it is counted so that the destructor waits for it (a thread
+      // still blocked in DwmFlush when play ends would otherwise write into the freed device)
+      m_pendingVSyncWaits++;
+      std::thread([this, lambda]()
+         {
+            lambda();
+            m_pendingVSyncWaits--; // Last access to this device
+         }).detach(); // Reuse thread ? (we always at most one running at a time)
+   }
+   else
+      lambda();
+}
+
+#if defined(ENABLE_BGFX)
+void RenderDevice::NextView()
+{
+   if (m_activeViewId == bgfx::getCaps()->limits.maxViews - 1)
+   {
+      PLOGE << "BGFX view limit reached: flushing the views encoded so far (without presenting) to continue the frame. [BGFX was compiled with a maximum of " << bgfx::getCaps()->limits.maxViews << " views]";
+      // Flush the views encoded so far, then keep on recording the remaining passes with fresh view ids.
+      // Do not re-enter SubmitRenderFrame/RenderFrame::Execute here as we may be called from inside it.
+      bgfx::frame(BGFX_FRAME_FLUSH);
+      ResetActiveView();
+   }
+   m_activeViewId++;
+   bgfx::resetView(m_activeViewId);
+   bgfx::setViewMode(m_activeViewId, bgfx::ViewMode::Sequential);
+   bgfx::setViewClear(m_activeViewId, BGFX_CLEAR_NONE);
+   bgfx::touch(m_activeViewId);
+   m_activeViewClearFlags = BGFX_CLEAR_NONE;
+}
+
+void RenderDevice::ResetActiveView()
+{
+   RenderTarget::OnFrameFlushed();
+   m_activeViewId = 1; // view 0 & 1 are reserved for mipmap generation (so 1 is before the first available for rendering)
+}
+
+void RenderDevice::SubmitAndFlipFrame(bool present)
+{
+   // Process pending texture upload/mipmap generation before flipping the frame
+   // The list is written by the logic thread under its own mutex: swap it out then process without holding the
+   // mutex, as GetCoreTexture may block on a sampler's update mutex (e.g. while a compression is in progress)
+   vector<std::shared_ptr<Sampler>> pendingUploads;
+   {
+      std::lock_guard lock(m_pendingTextureUploadsMutex);
+      pendingUploads.swap(m_pendingTextureUploads);
+   }
+   for (auto it = pendingUploads.cbegin(); it != pendingUploads.cend();)
+   {
+      (*it)->GetCoreTexture(true);
+      if (!(*it)->IsUploadPending())
+      {
+         it = pendingUploads.erase(it);
+      }
+      else
+      {
+         ++it;
+      }
+   }
+   if (!pendingUploads.empty())
+   {
+      std::lock_guard lock(m_pendingTextureUploadsMutex);
+      m_pendingTextureUploads.insert(m_pendingTextureUploads.end(), pendingUploads.begin(), pendingUploads.end());
+   }
+   // R21C (08/12/2026): AFTER the swap, the EGL window surface of the game is certainly current on this thread (the one
+   // that calls bgfx::frame): here the display can be asked whether the frame was really shown (FramesShown,
+   // EGL_ANDROID_get_frame_timestamps). Before the swap it is not guaranteed: the first attempt said «nessuna superficie».
+   const uint32_t frameIdx = bgfx::frame(present ? BGFX_FRAME_NONE : BGFX_FRAME_FLUSH);
+   if (present)
+      FramesShown::FrameDelivered();
+   m_texMan.OnFrameStats(bgfx::getStats());
+   if (present)
+      m_lastPresentFrameIdx = frameIdx;
+   Export2D::OnFrameSubmitted(frameIdx);
+   ResetActiveView();
+}
+#endif
+
+#if defined(ENABLE_BGFX)
+// R21C (PROVA, spenta di serie): PLAY2D_PROVA_SALTA_PRESENTAZIONI=N (N >= 2) salta una presentazione su N. Serve solo a
+// dimostrare che il contatore dei fotogrammi MOSTRATI segue il display e quello dei DISEGNATI no: si legge una volta sola
+// all'avvio e senza la variabile d'ambiente non cambia nulla (un test su un intero).
+static bool ProvaSaltaPresentazione()
+{
+   static const int ogni = []()
+   {
+      const char* const v = std::getenv("PLAY2D_PROVA_SALTA_PRESENTAZIONI");
+      const int n = v != nullptr ? std::atoi(v) : 0;
+      if (n >= 2)
+         PLOGI << "Play2D PROVA: salto una presentazione su " << n << " (PLAY2D_PROVA_SALTA_PRESENTAZIONI): i fotogrammi MOSTRATI devono scendere, quelli DISEGNATI no";
+      return n;
+   }();
+   if (ogni < 2)
+      return false;
+   static unsigned contatore = 0;
+   return (++contatore % (unsigned)ogni) == 0;
+}
+#endif
+
+// Schedule frame presentation (usually by flipping the front & back buffer)
+void RenderDevice::Flip()
+{
+   // The calls below may or may not block, depending on the device configuration and the state of its frame queue. The driver may also
+   // block on the first draw call that needs to access a backbuffer when they are all waiting to be presented. To ensure non blocking 
+   // calls, we need to schedule frames at a pace adjusted to the actual render speed (to avoid filling up the queue, leading to subsequent call to wait).
+   //
+   // This matters and should be avoided since these blocking calls will delay the input/physics update (they catchup afterward) and that 
+   // it will break some PinMAME video modes (since input events will be fast forwarded, the controller misses some like in Lethal 
+   // Weapon 3 fight) and make the gameplay (input lag, input-physics sync, input-controller sync) to depend on the framerate.
+
+   // reset performance counters
+   m_frameDrawCalls = m_curDrawCalls;
+   m_curDrawCalls = 0;
+   m_frameStateChanges = m_curStateChanges;
+   m_curStateChanges = 0;
+   m_frameTextureChanges = m_curTextureChanges;
+   m_curTextureChanges = 0;
+   m_frameParameterChanges = m_curParameterChanges;
+   m_curParameterChanges = 0;
+   m_frameTechniqueChanges = m_curTechniqueChanges;
+   m_curTechniqueChanges = 0;
+   m_frameDrawnTriangles = m_curDrawnTriangles;
+   m_curDrawnTriangles = 0;
+   m_frameTextureUpdates = m_curTextureUpdates;
+   m_curTextureUpdates = 0;
+   m_frameLockCalls = m_curLockCalls;
+   m_curLockCalls = 0;
+
+   // Schedule frame presentation (non blocking call, simply queueing the present command in the driver's render queue with a schedule for execution)
+   #if defined(ENABLE_BGFX)
+   // R21C (PROVA, spenta di serie): PLAY2D_PROVA_SALTA_PRESENTAZIONI=2 salta una presentazione su due, solo per provare che
+   // il numero dei fotogrammi MOSTRATI segue il display mentre quello dei DISEGNATI resta fermo. Mai attiva nel gioco normale.
+   SubmitAndFlipFrame(!ProvaSaltaPresentazione());
+
+   #elif defined(ENABLE_OPENGL)
+   SDL_GL_SwapWindow(m_outputWnd[0]->GetCore());
+   if (!m_isVR)
+      g_pplayer->m_logicProfiler.OnPresented(usec());
+   if (m_screenshotFrameDelay > 0)
+      CaptureGLScreenshot();
+
+   #elif defined(ENABLE_DX9)
+   CHECKD3D(m_pD3DDevice->Present(nullptr, nullptr, nullptr, nullptr));
+   if (!m_isVR)
+      g_pplayer->m_logicProfiler.OnPresented(usec());
+   if (m_screenshotFrameDelay > 0)
+      CaptureDX9Screenshot();
+
+   #endif
+}
+
+void RenderDevice::UploadAndSetSMAATextures()
+{
+   // TODO use standard BaseTexture / Sampler code instead
+   /* std::shared_ptr<BaseTexture> searchBaseTex = BaseTexture::Create(SEARCHTEX_WIDTH, SEARCHTEX_HEIGHT, BaseTexture::BW);
+   memcpy(searchBaseTex->data(), searchTexBytes, SEARCHTEX_SIZE);
+   m_SMAAsearchTexture = std::make_shared<Sampler>(this, "SMAA Search"s, searchBaseTex, true);
+   m_SMAAsearchTexture->SetName("SMAA Search"s); */
+
+#if defined(ENABLE_BGFX)
+   bgfx::TextureHandle smaaAreaTex = bgfx::createTexture2D(AREATEX_WIDTH, AREATEX_HEIGHT, false, 1, bgfx::TextureFormat::RG8, BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP, bgfx::makeRef(areaTexBytes, AREATEX_SIZE));
+   m_SMAAareaTexture = std::make_shared<Sampler>(this, "SMAA Area"s, SurfaceType::RT_DEFAULT, smaaAreaTex, bgfx::TextureFormat::RG8, AREATEX_WIDTH, AREATEX_HEIGHT, true);
+
+   bgfx::TextureHandle smaaSearchTex = bgfx::createTexture2D(SEARCHTEX_WIDTH, SEARCHTEX_HEIGHT, false, 1, bgfx::TextureFormat::R8, BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP, bgfx::makeRef(searchTexBytes, SEARCHTEX_SIZE));
+   m_SMAAsearchTexture = std::make_shared<Sampler>(this, "SMAA Search"s, SurfaceType::RT_DEFAULT, smaaSearchTex, bgfx::TextureFormat::R8, SEARCHTEX_WIDTH, SEARCHTEX_HEIGHT, true);
+
+#elif defined(ENABLE_OPENGL)
+   auto tex_unit = m_samplerBindings.back();
+   if (tex_unit->sampler != nullptr)
+      tex_unit->sampler->m_bindings.erase(tex_unit);
+   tex_unit->sampler = nullptr;
+   glActiveTexture(GL_TEXTURE0 + tex_unit->unit);
+   GLuint glTexture[2];
+   glGenTextures(2, glTexture);
+
+   glBindTexture(GL_TEXTURE_2D, glTexture[0]);
+   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+   glTexStorage2D(GL_TEXTURE_2D, 1, GL_R8, SEARCHTEX_WIDTH, SEARCHTEX_HEIGHT);
+   glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+   glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, SEARCHTEX_WIDTH, SEARCHTEX_HEIGHT, GL_RED, GL_UNSIGNED_BYTE, (void*)searchTexBytes);
+   m_SMAAsearchTexture = std::make_shared<Sampler>(this, "SMAA Search"s, SurfaceType::RT_DEFAULT, glTexture[0], true);
+
+   glBindTexture(GL_TEXTURE_2D, glTexture[1]);
+   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+   glTexStorage2D(GL_TEXTURE_2D, 1, GL_RG8, AREATEX_WIDTH, AREATEX_HEIGHT);
+   glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+   glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, AREATEX_WIDTH, AREATEX_HEIGHT, GL_RG, GL_UNSIGNED_BYTE, (void*)areaTexBytes);
+   m_SMAAareaTexture = std::make_shared<Sampler>(this, "SMAA Area"s, SurfaceType::RT_DEFAULT, glTexture[1], true);
+
+#elif defined(ENABLE_DX9)
+   {
+      IDirect3DTexture9 *sysTex, *tex;
+      HRESULT hr = m_pD3DDevice->CreateTexture(SEARCHTEX_WIDTH, SEARCHTEX_HEIGHT, 0, 0, D3DFMT_L8, D3DPOOL_SYSTEMMEM, &sysTex, nullptr);
+      if (FAILED(hr))
+         ReportError("Fatal Error: unable to create texture!"s, hr, __FILE__, __LINE__);
+      hr = m_pD3DDevice->CreateTexture(SEARCHTEX_WIDTH, SEARCHTEX_HEIGHT, 0, 0, D3DFMT_L8, D3DPOOL_DEFAULT, &tex, nullptr);
+      if (FAILED(hr))
+         ReportError("Fatal Error: out of VRAM!"s, hr, __FILE__, __LINE__);
+
+      //!! use D3DXLoadSurfaceFromMemory
+      D3DLOCKED_RECT locked;
+      CHECKD3D(sysTex->LockRect(0, &locked, nullptr, 0));
+      void* const pdest = locked.pBits;
+      const void* const psrc = searchTexBytes;
+      memcpy(pdest, psrc, SEARCHTEX_SIZE);
+      CHECKD3D(sysTex->UnlockRect(0));
+
+      CHECKD3D(m_pD3DDevice->UpdateTexture(sysTex, tex));
+      SAFE_RELEASE(sysTex);
+
+      m_SMAAsearchTexture = std::make_shared<Sampler>(this, "SMAA Search"s, tex, true);
+   }
+   {
+      IDirect3DTexture9 *sysTex, *tex;
+      HRESULT hr = m_pD3DDevice->CreateTexture(AREATEX_WIDTH, AREATEX_HEIGHT, 0, 0, D3DFMT_A8L8, D3DPOOL_SYSTEMMEM, &sysTex, nullptr);
+      if (FAILED(hr))
+         ReportError("Fatal Error: unable to create texture!"s, hr, __FILE__, __LINE__);
+      hr = m_pD3DDevice->CreateTexture(AREATEX_WIDTH, AREATEX_HEIGHT, 0, 0, D3DFMT_A8L8, D3DPOOL_DEFAULT, &tex, nullptr);
+      if (FAILED(hr))
+         ReportError("Fatal Error: out of VRAM!"s, hr, __FILE__, __LINE__);
+
+      //!! use D3DXLoadSurfaceFromMemory
+      D3DLOCKED_RECT locked;
+      CHECKD3D(sysTex->LockRect(0, &locked, nullptr, 0));
+      void* const pdest = locked.pBits;
+      const void* const psrc = areaTexBytes;
+      memcpy(pdest, psrc, AREATEX_SIZE);
+      CHECKD3D(sysTex->UnlockRect(0));
+
+      CHECKD3D(m_pD3DDevice->UpdateTexture(sysTex, tex));
+      SAFE_RELEASE(sysTex);
+
+      m_SMAAareaTexture = std::make_shared<Sampler>(this, "SMAA Area"s, tex, true);
+   }
+#endif
+
+   m_FBShader->SetTexture(ShaderUniform::areaTex, m_SMAAareaTexture);
+   m_FBShader->SetTexture(ShaderUniform::searchTex, m_SMAAsearchTexture);
+}
+
+void RenderDevice::UploadTexture(ITexManCacheable* texture, const bool linearRGB)
+{
+   UploadTextures({ { texture, linearRGB } });
+}
+
+void RenderDevice::UploadTextures(const vector<std::pair<ITexManCacheable*, bool>>& textures)
+{
+#if defined(ENABLE_BGFX)
+   // BGFX uploads and generates mipmaps on the render thread. Batched, as each submission costs two frames, while bounding a frame's work
+   constexpr size_t batchSize = 64;
+   for (size_t start = 0; start < textures.size(); start += batchSize)
+   {
+      vector<std::shared_ptr<Sampler>> samplers;
+      for (size_t i = start; i < min(start + batchSize, textures.size()); i++)
+         samplers.push_back(m_texMan.LoadTexture(textures[i].first, textures[i].second, false));
+      // The frame mutex must only be acquired when no frame is pending: the render thread needs it to consume a pending frame
+      while (m_framePending || !m_frameMutex.try_lock())
+      {
+         g_pplayer->ProcessOSMessages();
+         Sleep(0);
+      }
+      {
+         std::lock_guard lock(m_pendingTextureUploadsMutex);
+         m_pendingTextureUploads.insert(m_pendingTextureUploads.end(), samplers.begin(), samplers.end());
+      }
+      SubmitRenderFrame(); // Submit texture uploads to render thread
+      SubmitRenderFrame(); // Block until render thread has processed the pending texture uploads and mipmap generations
+      m_frameMutex.unlock();
+   }
+#else
+   for (const auto& [texture, linearRGB] : textures)
+      m_texMan.LoadTexture(texture, linearRGB, false);
+#endif
+}
+
+void RenderDevice::SetSamplerState(int unit, SamplerFilter filter, SamplerAddressMode clamp_u, SamplerAddressMode clamp_v)
+{
+#if defined(ENABLE_BGFX)
+#elif defined(ENABLE_OPENGL)
+   assert(std::size(m_samplerStateCache) == 3*3*6);
+   int samplerStateId = min((int)clamp_u, 2) * 6 * 3
+                      + min((int)clamp_v, 2) * 6
+                      + min((int)filter, 5);
+   GLuint sampler_state = m_samplerStateCache[samplerStateId];
+   if (sampler_state == 0)
+   {
+      m_curStateChanges += 5;
+      glGenSamplers(1, &sampler_state);
+      m_samplerStateCache[samplerStateId] = sampler_state;
+      static constexpr int glAddress[] = { GL_REPEAT, GL_CLAMP_TO_EDGE, GL_MIRRORED_REPEAT, GL_REPEAT };
+      glSamplerParameteri(sampler_state, GL_TEXTURE_WRAP_S, glAddress[static_cast<unsigned int>(clamp_u)]);
+      glSamplerParameteri(sampler_state, GL_TEXTURE_WRAP_T, glAddress[static_cast<unsigned int>(clamp_v)]);
+      switch (filter)
+      {
+      default: assert(!"unknown filter");
+      case SamplerFilter::SF_NONE: // No mipmapping
+         glSamplerParameteri(sampler_state, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+         glSamplerParameteri(sampler_state, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+         glSamplerParameterf(sampler_state, GL_TEXTURE_MAX_ANISOTROPY, 1.0f);
+         break;
+      case SamplerFilter::SF_BILINEAR: // Bilinear texture filtering.
+         glSamplerParameteri(sampler_state, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+         glSamplerParameteri(sampler_state, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+         glSamplerParameterf(sampler_state, GL_TEXTURE_MAX_ANISOTROPY, 1.0f);
+         break;
+      case SamplerFilter::SF_TRILINEAR: // Trilinear texture filtering.
+         glSamplerParameteri(sampler_state, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+         glSamplerParameteri(sampler_state, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+         glSamplerParameterf(sampler_state, GL_TEXTURE_MAX_ANISOTROPY, 1.0f);
+         break;
+      case SamplerFilter::SF_ANISOTROPIC: // Anisotropic texture filtering.
+         glSamplerParameteri(sampler_state, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+         glSamplerParameteri(sampler_state, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+         glSamplerParameterf(sampler_state, GL_TEXTURE_MAX_ANISOTROPY, m_maxaniso);
+         break;
+      case SamplerFilter::SF_PIXELATED: // Point magnification, filtered (anisotropic) minification.
+         glSamplerParameteri(sampler_state, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+         glSamplerParameteri(sampler_state, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+         glSamplerParameterf(sampler_state, GL_TEXTURE_MAX_ANISOTROPY, m_maxaniso);
+         break;
+      }
+   }
+   glBindSampler(unit, sampler_state);
+   m_curStateChanges++;
+#elif defined(ENABLE_DX9)
+   if (filter != m_bound_filter[unit])
+   {
+      switch (filter)
+      {
+      default:
+      case SamplerFilter::SF_NONE:
+         // Don't filter textures, no mipmapping.
+         CHECKD3D(m_pD3DDevice->SetSamplerState(unit, D3DSAMP_MAGFILTER, D3DTEXF_POINT));
+         CHECKD3D(m_pD3DDevice->SetSamplerState(unit, D3DSAMP_MINFILTER, D3DTEXF_POINT));
+         CHECKD3D(m_pD3DDevice->SetSamplerState(unit, D3DSAMP_MIPFILTER, D3DTEXF_NONE));
+         m_curStateChanges+=3;
+         break;
+
+      case SamplerFilter::SF_BILINEAR:
+         // Interpolate in 2x2 texels, no mipmapping.
+         CHECKD3D(m_pD3DDevice->SetSamplerState(unit, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR));
+         CHECKD3D(m_pD3DDevice->SetSamplerState(unit, D3DSAMP_MINFILTER, D3DTEXF_LINEAR));
+         CHECKD3D(m_pD3DDevice->SetSamplerState(unit, D3DSAMP_MIPFILTER, D3DTEXF_NONE));
+         m_curStateChanges += 3;
+         break;
+
+      case SamplerFilter::SF_TRILINEAR:
+         // Filter textures on 2 mip levels (interpolate in 2x2 texels). And filter between the 2 mip levels.
+         CHECKD3D(m_pD3DDevice->SetSamplerState(unit, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR));
+         CHECKD3D(m_pD3DDevice->SetSamplerState(unit, D3DSAMP_MINFILTER, D3DTEXF_LINEAR));
+         CHECKD3D(m_pD3DDevice->SetSamplerState(unit, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR));
+         m_curStateChanges += 3;
+         break;
+
+      case SamplerFilter::SF_ANISOTROPIC:
+         // Full HQ anisotropic Filter. Should lead to driver doing whatever it thinks is best.
+         CHECKD3D(m_pD3DDevice->SetSamplerState(unit, D3DSAMP_MAGFILTER, m_mag_aniso ? D3DTEXF_ANISOTROPIC : D3DTEXF_LINEAR));
+         CHECKD3D(m_pD3DDevice->SetSamplerState(unit, D3DSAMP_MINFILTER, D3DTEXF_ANISOTROPIC));
+         CHECKD3D(m_pD3DDevice->SetSamplerState(unit, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR));
+         CHECKD3D(m_pD3DDevice->SetSamplerState(unit, D3DSAMP_MAXANISOTROPY, min(m_maxaniso, (DWORD)16)));
+         m_curStateChanges += 4;
+         break;
+
+      case SamplerFilter::SF_PIXELATED:
+         // Keep crisp texels when magnified, but filter (and mipmap) when minified to avoid aliasing.
+         CHECKD3D(m_pD3DDevice->SetSamplerState(unit, D3DSAMP_MAGFILTER, D3DTEXF_POINT));
+         CHECKD3D(m_pD3DDevice->SetSamplerState(unit, D3DSAMP_MINFILTER, D3DTEXF_ANISOTROPIC));
+         CHECKD3D(m_pD3DDevice->SetSamplerState(unit, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR));
+         CHECKD3D(m_pD3DDevice->SetSamplerState(unit, D3DSAMP_MAXANISOTROPY, min(m_maxaniso, (DWORD)16)));
+         m_curStateChanges += 4;
+         break;
+      }
+      m_bound_filter[unit] = filter;
+   }
+   if (clamp_u != m_bound_clampu[unit])
+   {
+      switch (clamp_u)
+      {
+         case SamplerAddressMode::SA_REPEAT: CHECKD3D(m_pD3DDevice->SetSamplerState(unit, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP)); m_curStateChanges++; break;
+         case SamplerAddressMode::SA_CLAMP: CHECKD3D(m_pD3DDevice->SetSamplerState(unit, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP)); m_curStateChanges++; break;
+         case SamplerAddressMode::SA_MIRROR: CHECKD3D(m_pD3DDevice->SetSamplerState(unit, D3DSAMP_ADDRESSU, D3DTADDRESS_MIRROR)); m_curStateChanges++; break;
+      }
+      m_bound_clampu[unit] = clamp_u;
+   }
+   if (clamp_v != m_bound_clampv[unit])
+   {
+      switch (clamp_v)
+      {
+         case SamplerAddressMode::SA_REPEAT: CHECKD3D(m_pD3DDevice->SetSamplerState(unit, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP)); m_curStateChanges++; break;
+         case SamplerAddressMode::SA_CLAMP: CHECKD3D(m_pD3DDevice->SetSamplerState(unit, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP)); m_curStateChanges++; break;
+         case SamplerAddressMode::SA_MIRROR: CHECKD3D(m_pD3DDevice->SetSamplerState(unit, D3DSAMP_ADDRESSV, D3DTADDRESS_MIRROR)); m_curStateChanges++; break;
+      }
+      m_bound_clampv[unit] = clamp_v;
+   }
+#endif
+}
+
+void RenderDevice::SetRenderState(const RenderState::RenderStates p1, const RenderState::RenderStateValue p2) 
+{
+   m_renderstate.SetRenderState(p1, p2);
+}
+
+void RenderDevice::SetRenderStateDepthBias(float bias)
+{
+   m_renderstate.SetRenderStateDepthBias(bias);
+}
+
+void RenderDevice::EnableAlphaBlend(const bool additiveBlending, const bool set_dest_blend, const bool set_blend_op)
+{
+   SetRenderState(RenderState::ALPHABLENDENABLE, RenderState::RS_TRUE);
+   SetRenderState(RenderState::SRCBLEND, RenderState::SRC_ALPHA);
+   if (set_dest_blend)
+      SetRenderState(RenderState::DESTBLEND, additiveBlending ? RenderState::ONE : RenderState::INVSRC_ALPHA);
+   if (set_blend_op)
+      SetRenderState(RenderState::BLENDOP, RenderState::BLENDOP_ADD);
+}
+
+void RenderDevice::CopyRenderStates(const bool copyTo, RenderState& state)
+{
+   if (copyTo)
+   {
+      state.m_state = m_renderstate.m_state;
+      state.m_depthBias = m_renderstate.m_depthBias;
+   }
+   else
+   {
+      m_renderstate.m_state = state.m_state;
+      m_renderstate.m_depthBias = state.m_depthBias;
+   }
+}
+
+void RenderDevice::ApplyRenderStates()
+{
+   m_renderstate.Apply(this);
+}
+
+void RenderDevice::CopyRenderAndShaderStates(const bool copyTo, RenderDeviceState& state)
+{
+   assert(state.m_rd == this);
+   CopyRenderStates(copyTo, state.m_renderState);
+   m_uiShader->m_state->CopyTo(copyTo, state.m_uiShaderState);
+   m_basicShader->m_state->CopyTo(copyTo, state.m_basicShaderState);
+   m_DMDShader->m_state->CopyTo(copyTo, state.m_DMDShaderState);
+   m_FBShader->m_state->CopyTo(copyTo, state.m_FBShaderState);
+   m_flasherShader->m_state->CopyTo(copyTo, state.m_flasherShaderState);
+   m_lightShader->m_state->CopyTo(copyTo, state.m_lightShaderState);
+   m_ballShader->m_state->CopyTo(copyTo, state.m_ballShaderState);
+   if (m_stereoShader)
+      m_stereoShader->m_state->CopyTo(copyTo, state.m_stereoShaderState);
+}
+
+void RenderDevice::SetClipPlane(const vec4 &plane, [[maybe_unused]] const Matrix3D &modelViewProj)
+{
+#if defined(__OPENGLES__)
+   // FIXME GLES implement (or use BGFX OpenGL ES implementation)
+   return;
+#elif defined(ENABLE_BGFX)
+   if (m_DMDShader->HasUniform(ShaderUniform::clip_plane)) // Used by the world space (in scene) display techniques
+      m_DMDShader->SetVector(ShaderUniform::clip_plane, &plane);
+   m_basicShader->SetVector(ShaderUniform::clip_plane, &plane);
+   m_lightShader->SetVector(ShaderUniform::clip_plane, &plane);
+   m_flasherShader->SetVector(ShaderUniform::clip_plane, &plane);
+   m_ballShader->SetVector(ShaderUniform::clip_plane, &plane);
+#elif defined(ENABLE_OPENGL)
+   m_DMDShader->SetVector(ShaderUniform::clip_plane, &plane);
+   m_basicShader->SetVector(ShaderUniform::clip_plane, &plane);
+   m_lightShader->SetVector(ShaderUniform::clip_plane, &plane);
+   m_flasherShader->SetVector(ShaderUniform::clip_plane, &plane);
+   m_ballShader->SetVector(ShaderUniform::clip_plane, &plane);
+#elif defined(ENABLE_DX9)
+   // DX9 clip planes are expressed in clip space: transform the plane by the inverse transpose of the model view projection (reflection,
+   // jitter and flip included). RenderView::ApplyClipPlane calls this again after each change of these transforms. The model is identity
+   // after a space switch, so parts drawn with an object transform are still clipped in the coordinates of their reference space.
+   Matrix3D mT = modelViewProj; // = world * reflected view * proj
+   mT.Invert();
+   mT.Transpose();
+   const D3DXMATRIX m(mT);
+   D3DXPLANE clipSpacePlane;
+   const D3DXPLANE dxplane(plane.x, plane.y, plane.z, plane.w);
+   D3DXPlaneTransform(&clipSpacePlane, &dxplane, &m);
+   // Not set on the device here: draws are executed later, with the frame, and each probe and space switch records its own plane.
+   // Each draw command captures the recorded plane and sets it when executed (see RenderCommand::Execute).
+   m_recordedClipPlane = vec4(clipSpacePlane.a, clipSpacePlane.b, clipSpacePlane.c, clipSpacePlane.d);
+   // The ball impostor cannot rely on the hardware clip plane (which is evaluated at the impostor quad depth, not at the
+   // analytic surface depth), so it receives the plane and performs the clip test in its fragment shader
+   m_ballShader->SetVector(ShaderUniform::clip_plane, &plane);
+#endif
+}
+
+void RenderDevice::SubmitRenderFrame()
+{
+   // A pending command dependency is only valid for the frame being recorded: drop it to avoid keeping a pointer on a recycled pass
+   m_nextRenderCommandDependency = nullptr;
+   #ifdef ENABLE_BGFX
+#ifdef __EMSCRIPTEN__
+   if (!CanvasRenderHost::Get().IsCurrentThread())
+#else
+   if (std::this_thread::get_id() != m_renderThread.get_id())
+#endif
+   {
+      // post semaphore and wait for render thread to process frame
+      assert(!m_framePending);
+      m_framePending = true;
+      m_frameNoPresent = true;
+      m_frameMutex.unlock(); // release the lock and wait for render thread to process the frame
+      m_frameReadySem.release();
+      while (m_framePending || !m_frameMutex.try_lock())
+      {
+         g_pplayer->ProcessOSMessages();
+         Sleep(0);
+      }
+      return;
+   }
+   #endif
+
+   m_currentPass = nullptr;
+   const bool rendered = m_renderFrame->Execute(m_logNextFrame);
+   if (rendered)
+      m_logNextFrame = false;
+   m_lastPresentFrameTick = usec();
+}
+
+void RenderDevice::DiscardRenderFrame()
+{
+   m_currentPass = nullptr;
+   // A pending command dependency is only valid for the frame being recorded: drop it to avoid keeping a pointer on a recycled pass
+   m_nextRenderCommandDependency = nullptr;
+   m_renderFrame->Discard();
+   #ifdef ENABLE_BGFX
+   ResetActiveView();
+   #endif
+}
+
+void RenderDevice::SetRenderTarget(const string& name, RenderTarget* rt, const bool useRTContent, const bool forceNewPass)
+{
+   if (rt == nullptr)
+   {
+      m_currentPass = nullptr;
+   }
+   else if (m_currentPass == nullptr || !useRTContent || rt != m_currentPass->m_rt || forceNewPass)
+   {
+      m_currentPass = m_renderFrame->AddPass(name, rt);
+      m_currentPass->m_mergeable = !forceNewPass;
+      // Single layer rendering only applies to stereo (2 layers) render targets (other layered render targets like cubemap probes need all of their layers)
+      m_currentPass->m_singleLayerRendering = rt->m_nLayers == 2 ? m_singleLayerRendering : -1;
+      if (useRTContent && rt->m_lastRenderPass != nullptr)
+      {
+         for (auto precursors : rt->m_lastRenderPass->m_dependencies)
+            m_currentPass->AddPrecursor(precursors);
+         m_currentPass->AddPrecursor(rt->m_lastRenderPass);
+      }
+      rt->m_lastRenderPass = m_currentPass;
+   }
+}
+
+void RenderDevice::AddRenderTargetDependency(RenderTarget* rt, const bool needDepth)
+{
+   if (m_currentPass != nullptr && rt->m_lastRenderPass != nullptr)
+   {
+      rt->m_lastRenderPass->m_depthReadback |= needDepth;
+      m_currentPass->AddPrecursor(rt->m_lastRenderPass);
+   }
+}
+
+void RenderDevice::AddRenderTargetDependencyOnNextRenderCommand(RenderTarget* rt)
+{
+   assert(m_nextRenderCommandDependency == nullptr); // Only one dependency can be added on a render command
+   m_nextRenderCommandDependency = rt->m_lastRenderPass;
+}
+
+void RenderDevice::Clear(const DWORD flags, const DWORD color)
+{
+   ApplyRenderStates();
+   RenderCommand* cmd = m_renderFrame->NewCommand();
+   cmd->SetClear(flags, color);
+   cmd->m_dependency = m_nextRenderCommandDependency;
+   m_nextRenderCommandDependency = nullptr;
+   m_currentPass->Submit(cmd);
+}
+
+void RenderDevice::BlitRenderTarget(RenderTarget* source, RenderTarget* destination, bool copyColor, bool copyDepth, const int x1, const int y1, const int w1, const int h1, const int x2,
+   const int y2, const int w2, const int h2, const int srcLayer, const int dstLayer)
+{
+   assert(m_currentPass->m_rt == destination); // We must be on a render pass targeted at the destination for correct render pass sorting
+   AddRenderTargetDependency(source);
+   RenderCommand* cmd = m_renderFrame->NewCommand();
+   cmd->SetCopy(source, destination, copyColor, copyDepth, x1, y1, w1, h1, x2, y2, w2, h2, srcLayer, dstLayer);
+   cmd->m_dependency = m_nextRenderCommandDependency;
+   m_nextRenderCommandDependency = nullptr;
+   m_currentPass->Submit(cmd);
+}
+
+void RenderDevice::DrawTexturedQuad(Shader* shader, const Vertex3D_TexelOnly* vertices, const bool isTransparent, const float depth)
+{
+   assert(shader == m_FBShader || shader == m_stereoShader); // FrameBuffer/Stereo shaders are the only ones using Position/Texture vertex format
+   ApplyRenderStates();
+   RenderCommand* cmd = m_renderFrame->NewCommand();
+   cmd->SetDrawTexturedQuad(shader, vertices, isTransparent, depth);
+   cmd->m_dependency = m_nextRenderCommandDependency;
+   m_nextRenderCommandDependency = nullptr;
+   m_currentPass->Submit(cmd);
+}
+
+void RenderDevice::DrawTexturedQuad(Shader* shader, const Vertex3D_NoTex2* vertices, const bool isTransparent, const float depth)
+{
+   assert(shader != m_FBShader && shader != m_stereoShader); // FrameBuffer/Stereo shaders are the only ones using Position/Texture vertex format
+   ApplyRenderStates();
+   RenderCommand* cmd = m_renderFrame->NewCommand();
+   cmd->SetDrawTexturedQuad(shader, vertices, isTransparent, depth);
+   cmd->m_dependency = m_nextRenderCommandDependency;
+   m_nextRenderCommandDependency = nullptr;
+   m_currentPass->Submit(cmd);
+}
+
+void RenderDevice::DrawFullscreenTexturedQuad(Shader* shader)
+{
+   assert(shader == m_FBShader || shader == m_stereoShader); // FrameBuffer/Stereo shaders are the only ones using Position/Texture vertex format
+   static constexpr Vertex3Ds pos { 0.f, 0.f, 0.f };
+   // A fullscreen pass is 2D: the clip plane a reflection probe enables (as the default state of its passes) must not apply to it.
+   // Under DX9 the clip plane is fixed function, applied to every draw, and would clip the quad, which is given in clip space
+   // (other backends only clip in the scene shaders)
+   const RenderState::RenderStateValue clipPlane = m_renderstate.GetRenderState(RenderState::CLIPPLANEENABLE);
+   m_renderstate.SetRenderState(RenderState::CLIPPLANEENABLE, RenderState::RS_FALSE);
+   DrawMesh(shader, false, pos, 0.f, m_quadMeshBuffer, TRIANGLESTRIP, 0, 4);
+   m_renderstate.SetRenderState(RenderState::CLIPPLANEENABLE, clipPlane);
+}
+
+void RenderDevice::DrawMesh(Shader* shader, const bool isTranparentPass, const Vertex3Ds& center, const float depthBias, std::shared_ptr<MeshBuffer> mb, const PrimitiveTypes type, const uint32_t startIndex, const uint32_t indexCount)
+{
+   RenderCommand* cmd = m_renderFrame->NewCommand();
+   float depth;
+   if (g_pplayer->m_renderer == nullptr)
+      // This happens during startup for offscreen rendering (somewhat hacky)
+      depth = 0.f;
+   else if (g_pplayer->m_renderer->GetShadeMode() != Renderer::ShadeMode::Default)
+      // Used by the new wireframe renderer: sort along the left eye view vector
+      //depth = isTranparentPass ? g_pplayer->m_renderer->GetMVP().GetModelView().MultiplyVectorNoPerspective(center).z : -g_pplayer->m_renderer->GetMVP().GetModelView().MultiplyVectorNoPerspective(center).z;
+      // back to front
+      depth = g_pplayer->m_renderer->GetMVP().GetModelView(0).MultiplyVectorNoPerspective(center).z;
+   else
+      // Legacy sorting order (only along negative z axis, which is reversed for reflections).
+      // This is completely wrong, but needed to preserve backward compatibility. We should sort along the view axis (especially for reflection probes)
+      depth = g_pplayer->m_renderer->IsRenderPass(Renderer::REFLECTION_PASS) ? depthBias + center.z : depthBias - center.z;
+   // We can not use the real opacity from render states since some legacy code uses the alpha part that writes to the depth buffer (rendered during transparent pass) to mask out opaque parts
+   cmd->SetDrawMesh(shader, mb, type, startIndex, indexCount, isTranparentPass /* && !GetRenderState().IsOpaque() */, depth);
+   cmd->m_dependency = m_nextRenderCommandDependency;
+   m_nextRenderCommandDependency = nullptr;
+   m_currentPass->Submit(cmd);
+}
+
+#if defined(ENABLE_BGFX)
+void RenderDevice::DrawTransientMesh(Shader* shader, const bool isTransparentPass, const float depth, std::shared_ptr<UIListGeometry> geo,
+   const PrimitiveTypes type, const uint32_t startIndex, const uint32_t indexCount)
+{
+   RenderCommand* cmd = m_renderFrame->NewCommand();
+   cmd->SetDrawTransientMesh(shader, std::move(geo), type, startIndex, indexCount, isTransparentPass, depth);
+   cmd->m_dependency = m_nextRenderCommandDependency;
+   m_nextRenderCommandDependency = nullptr;
+   m_currentPass->Submit(cmd);
+}
+#endif
+
+void RenderDevice::DrawGaussianBlur(RenderTarget* source, RenderTarget* tmp, RenderTarget* dest, float kernel_size, int singleLayer)
+{
+   ShaderTechnique tech_h, tech_v;
+   if (kernel_size < 8)
+   {
+      tech_h = ShaderTechnique::fb_blur_horiz7x7;
+      tech_v = ShaderTechnique::fb_blur_vert7x7;
+   }
+   else if (kernel_size < 10)
+   {
+      tech_h = ShaderTechnique::fb_blur_horiz9x9;
+      tech_v = ShaderTechnique::fb_blur_vert9x9;
+   }
+   else if (kernel_size < 12)
+   {
+      tech_h = ShaderTechnique::fb_blur_horiz11x11;
+      tech_v = ShaderTechnique::fb_blur_vert11x11;
+   }
+   else if (kernel_size < 14)
+   {
+      tech_h = ShaderTechnique::fb_blur_horiz13x13;
+      tech_v = ShaderTechnique::fb_blur_vert13x13;
+   }
+   else if (kernel_size < 17)
+   {
+      tech_h = ShaderTechnique::fb_blur_horiz15x15;
+      tech_v = ShaderTechnique::fb_blur_vert15x15;
+   }
+   else if (kernel_size < 21)
+   {
+      tech_h = ShaderTechnique::fb_blur_horiz19x19;
+      tech_v = ShaderTechnique::fb_blur_vert19x19;
+   }
+   else if (kernel_size < 25)
+   {
+      tech_h = ShaderTechnique::fb_blur_horiz23x23;
+      tech_v = ShaderTechnique::fb_blur_vert23x23;
+   }
+   else if (kernel_size < 31)
+   {
+      tech_h = ShaderTechnique::fb_blur_horiz27x27;
+      tech_v = ShaderTechnique::fb_blur_vert27x27;
+   }
+   else
+   {
+      tech_h = ShaderTechnique::fb_blur_horiz39x39;
+      tech_v = ShaderTechnique::fb_blur_vert39x39;
+   }
+
+   RenderPass* const initial_rt = GetCurrentPass();
+   RenderState initial_state;
+   CopyRenderStates(true, initial_state);
+   ResetRenderState();
+   SetRenderState(RenderState::ALPHABLENDENABLE, RenderState::RS_FALSE);
+   SetRenderState(RenderState::CULLMODE, RenderState::CULL_NONE);
+   SetRenderState(RenderState::ZWRITEENABLE, RenderState::RS_FALSE);
+   SetRenderState(RenderState::ZENABLE, RenderState::RS_FALSE);
+   {
+      m_FBShader->SetTextureNull(ShaderUniform::tex_fb_filtered);
+      SetRenderTarget(initial_rt->m_name + " HBlur", tmp, false); // switch to temporary output buffer for horizontal phase of gaussian blur
+      m_currentPass->m_singleLayerRendering = max(singleLayer, m_singleLayerRendering); // We support blurring a single layer (for anaglyph defocusing)
+      AddRenderTargetDependency(source);
+      m_FBShader->SetTexture(ShaderUniform::tex_fb_filtered, source->GetColorSampler());
+      m_FBShader->SetVector(ShaderUniform::w_h_height, (float)(1.0 / source->GetWidth()), (float)(1.0 / source->GetHeight()), 1.0f, 1.0f);
+      m_FBShader->SetTechnique(tech_h);
+      DrawFullscreenTexturedQuad(m_FBShader);
+   }
+   {
+      m_FBShader->SetTextureNull(ShaderUniform::tex_fb_filtered);
+      SetRenderTarget(initial_rt->m_name + " VBlur", dest, false); // switch to output buffer for vertical phase of gaussian blur
+      m_currentPass->m_singleLayerRendering = max(singleLayer, m_singleLayerRendering); // We support blurring a single layer (for anaglyph defocusing)
+      AddRenderTargetDependency(tmp);
+      m_FBShader->SetTexture(ShaderUniform::tex_fb_filtered, tmp->GetColorSampler());
+      m_FBShader->SetVector(ShaderUniform::w_h_height, (float)(1.0 / tmp->GetWidth()), (float)(1.0 / tmp->GetHeight()), 1.0f, 1.0f);
+      m_FBShader->SetTechnique(tech_v);
+      DrawFullscreenTexturedQuad(m_FBShader);
+   }
+   CopyRenderStates(false, initial_state);
+   SetRenderTarget(initial_rt->m_name, initial_rt->m_rt, true);
+   initial_rt->MarkInterrupted();
+}
+
+
+////////////////////////////////////////////////////////////////////
+
+void ReportFatalError(const HRESULT hr, const char* file, const int line)
+{
+#if defined(ENABLE_BGFX)
+   const string msg = std::format("Fatal Error {:#010X} in {}:{}", (unsigned int)hr, file, line);
+#elif defined(ENABLE_OPENGL)
+   const string msg = std::format("Fatal Error {:#010X} {} in {}:{}", (unsigned int)hr, glErrorToString(hr), file, line);
+#elif defined(ENABLE_DX9)
+   const string msg = std::format("Fatal Error {} ({:#010X}: {}) at {}:{}", DXGetErrorString(hr), (unsigned int)hr, DXGetErrorDescription(hr), file, line);
+#endif
+   ShowFatalError(msg);
+   assert(false);
+   exit(-1);
+}
+
+void ReportError(const string& errorText, const HRESULT hr, const char* file, const int line)
+{
+#if defined(ENABLE_BGFX)
+   const string msg = std::format("Error {:#010X} in {}:{}\n{}", (unsigned int)hr, file, line, errorText);
+#elif defined(ENABLE_OPENGL)
+   const string msg = std::format("Error {:#010X} {} in {}:{}\n{}", (unsigned int)hr, glErrorToString(hr), file, line, errorText);
+#elif defined(ENABLE_DX9)
+   const string msg = std::format("{} {} ({:#010X}: {}) at {}:{}", errorText, DXGetErrorString(hr), (unsigned int)hr, DXGetErrorDescription(hr), file, line);
+#endif
+   ShowError(msg);
+}

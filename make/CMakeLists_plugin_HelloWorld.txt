@@ -1,0 +1,100 @@
+# plugin CMake file to be included in main project CMakelists
+
+# --- HelloWorld plugin ---
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_C_STANDARD 99)
+
+set(RUNTIME_LIBS_DIR "${CMAKE_SOURCE_DIR}/third-party/runtime-libs/${PLATFORM}-${ARCH}")
+
+set(HELLOWORLD_PLUGIN_SOURCES 
+   plugins/helloworld/helloworld.cpp
+)
+
+if(BUILD_SHARED)
+   add_library(HelloWorldPlugin MODULE ${HELLOWORLD_PLUGIN_SOURCES})
+
+   target_include_directories(HelloWorldPlugin PUBLIC
+      ${CMAKE_SOURCE_DIR}/third-party/include
+      plugins
+      plugins/helloworld
+   )
+
+   if(PLATFORM STREQUAL "windows" OR PLATFORM STREQUAL "windows-mingw")
+      if(MSVC)
+         set_target_properties(HelloWorldPlugin PROPERTIES
+            MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>"
+         )
+         set(OPT_COMMON
+            /Ob2
+            /O2
+            /Oi
+            /fp:fast
+            /fp:except-
+            /Ot
+            /GF
+            /GS-
+            /Gy
+            /GR
+            /Oy
+            /GT
+            /GL
+            /w44005
+            /Zc:__cplusplus
+            /std:c++20
+            $<$<NOT:$<STREQUAL:${ARCH},x64>>:/arch:SSE2>
+         )
+         target_compile_options(HelloWorldPlugin PUBLIC
+            $<$<CONFIG:Release>:$<$<COMPILE_LANGUAGE:CXX>:${OPT_COMMON}>>
+            $<$<CONFIG:Release>:$<$<COMPILE_LANGUAGE:C>:${OPT_COMMON}>>
+         )
+         target_link_options(HelloWorldPlugin PUBLIC
+            $<$<CONFIG:Release>:/INCREMENTAL:NO>
+            $<$<CONFIG:Release>:/OPT:REF>
+            $<$<CONFIG:Release>:/OPT:ICF>
+            $<$<CONFIG:Release>:/LTCG>
+         )
+      endif()
+      set_target_properties(HelloWorldPlugin PROPERTIES
+         PREFIX ""
+         OUTPUT_NAME "$<IF:$<STREQUAL:${ARCH},x64>,plugin-helloworld64,plugin-helloworld>"
+      )
+   else()
+      set_target_properties(HelloWorldPlugin PROPERTIES
+         PREFIX ""
+         OUTPUT_NAME "plugin-helloworld"
+      )
+      if(PLATFORM STREQUAL "macos")
+         set_target_properties(HelloWorldPlugin PROPERTIES
+            SUFFIX ".dylib"
+         )
+      endif()
+   endif()
+
+   set_target_properties(HelloWorldPlugin PROPERTIES
+      LIBRARY_OUTPUT_DIRECTORY "${PLUGINS_DIR}/helloworld"
+   )
+
+   add_custom_command(TARGET HelloWorldPlugin POST_BUILD
+      COMMAND "${CMAKE_COMMAND}" -E copy "${CMAKE_SOURCE_DIR}/plugins/helloworld/plugin.cfg" "${PLUGINS_DIR}/helloworld/plugin.cfg"
+   )
+
+endif()
+
+if(BUILD_STATIC)
+   add_compile_options(-fPIC)
+
+   add_library(HelloWorldPlugin STATIC ${HELLOWORLD_PLUGIN_SOURCES})
+
+   target_include_directories(HelloWorldPlugin PUBLIC
+      ${CMAKE_SOURCE_DIR}/third-party/include
+      plugins
+      plugins/helloworld
+   )
+
+   set_target_properties(HelloWorldPlugin PROPERTIES
+      PREFIX ""
+      OUTPUT_NAME "plugin-helloworld"
+   )
+endif()
+

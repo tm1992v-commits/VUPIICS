@@ -1,0 +1,197 @@
+// license:GPLv3+
+
+#pragma once
+
+#include "core/resourceid.h"
+#include "math/matrix.h"
+#include "parts/Collection.h"
+#include "parts/pintable.h"
+#include "physics/hitable.h"
+#include "renderer/Renderable.h"
+#include "renderer/Texture.h"
+#include "utils/eventproxy.h"
+
+class BumperHitCircle;
+class MeshBuffer;
+
+class BumperData final : public BaseProperty
+{
+public:
+   Vertex2D m_vCenter;
+   float m_radius;
+   float m_force; // force the bumper kicks back with
+   float m_heightScale;
+   float m_orientation;
+   float m_ringSpeed;
+   float m_ringDropOffset;
+   string m_szCapMaterial;
+   string m_szBaseMaterial;
+   string m_szSkirtMaterial;
+   string m_szRingMaterial;
+   string m_szSurface;
+   bool m_capVisible;
+   bool m_baseVisible;
+   bool m_ringVisible;
+   bool m_skirtVisible;
+};
+
+class Bumper :
+   //public CComObjectRootEx<CComSingleThreadModel>,
+   public IDispatchImpl<IBumper, &IID_IBumper, &LIBID_VPinballLib>,
+   //public ISupportErrorInfo,
+   public CComObjectRoot,
+   public CComCoClass<Bumper, &CLSID_Bumper>,
+   public EventProxy<Bumper, &DIID_IBumperEvents>,
+   public IConnectionPointContainerImpl<Bumper>,
+   public IProvideClassInfo2Impl<&CLSID_Bumper, &DIID_IBumperEvents, &LIBID_VPinballLib>,
+   public IEditable,
+   public IHitable,
+   public IRenderable,
+   public IScriptable,
+   public IFireEvents,
+   public IPerPropertyBrowsing // Ability to fill in dropdown in property browser
+{
+public:
+   BumperHitCircle *GetHitCircle() const { return m_pbumperhitcircle; } // Export2D/Play2D: ring position
+   // R18D (07/12/2026): the baking has to bake the SKIRT too, not only the ring. VPX tilts the skirt only in UpdateSkirt()
+   // (bumper.cpp), driven by m_rotx/m_roty, and it builds those angles from the ball position of the hit (collideex.cpp
+   // writes m_bumperanim_hitBallPosition when a ball really strikes the bumper). So the baking gives UpdateSkirt() the
+   // position a real hit would give and reads back the two angles it produced: 5 degrees, their sign and their direction
+   // come out of VPX's own formula, never from a second copy of it. The same shape as SetAnimOffsetForExport2D of the
+   // targets and the triggers (an export-only entry point, no effect on the game), and no table or part name (D-029).
+   void SetSkirtHitForExport2D(const float hitx, const float hity);
+   void SetSkirtStraightForExport2D() { UpdateSkirt(false); } // back to rest, as VPX does after the 160 ms
+   float GetSkirtRotXForExport2D() const { return m_rotx; }
+   float GetSkirtRotYForExport2D() const { return m_roty; }
+#ifdef VPX_MANUAL_SCRIPT_DISPATCH
+   STDMETHOD(GetIDsOfNames)(REFIID /*riid*/, LPOLESTR* rgszNames, UINT cNames, LCID lcid,DISPID* rgDispId);
+   STDMETHOD(Invoke)(DISPID dispIdMember, REFIID /*riid*/, LCID lcid, WORD wFlags, DISPPARAMS* pDispParams, VARIANT* pVarResult, EXCEPINFO* pExcepInfo, UINT* puArgErr);
+   STDMETHOD(GetDocumentation)(MEMBERID index, BSTR *pBstrName, BSTR *pBstrDocString, DWORD *pdwHelpContext, BSTR *pBstrHelpFile);
+   HRESULT FireDispID(const DISPID dispid, DISPPARAMS * const pdispparams) final;
+#endif
+   Bumper() { m_d.m_ringDropOffset = 0.0f; }
+   virtual ~Bumper();
+
+   BEGIN_COM_MAP(Bumper)
+      COM_INTERFACE_ENTRY(IDispatch)
+      COM_INTERFACE_ENTRY(IBumper)
+      //COM_INTERFACE_ENTRY(ISupportErrorInfo)
+      COM_INTERFACE_ENTRY_IMPL(IConnectionPointContainer)
+      COM_INTERFACE_ENTRY(IPerPropertyBrowsing)
+      COM_INTERFACE_ENTRY(IProvideClassInfo)
+      COM_INTERFACE_ENTRY(IProvideClassInfo2)
+   END_COM_MAP()
+   //DECLARE_NOT_AGGREGATABLE(Bumper)
+   // Remove the comment from the line above if you don't want your object to
+   // support aggregation.
+
+   STANDARD_EDITABLE_DECLARES(Bumper, eItemBumper, BUMPER)
+
+   BEGIN_CONNECTION_POINT_MAP(Bumper)
+      CONNECTION_POINT_ENTRY(DIID_IBumperEvents)
+   END_CONNECTION_POINT_MAP()
+
+   DECLARE_REGISTRY_RESOURCEID(IDR_BUMPER)
+
+   // ISupportsErrorInfo
+   STDMETHOD(InterfaceSupportsErrorInfo)(REFIID riid);
+
+   void Translate(const Vertex2D &offset) final;
+   Vertex2D GetCenter() const final;
+   void SetDefaultPhysics(const bool fromMouseClick) final;
+   void ExportMesh(ObjLoader &loader) final;
+
+   // IEditable implementation
+   void WriteRegDefaults() final;
+
+   // IBumper
+   STDMETHOD(get_BaseMaterial)(/*[out, retval]*/ BSTR *pVal);
+   STDMETHOD(put_BaseMaterial)(/*[in]*/ BSTR newVal);
+   STDMETHOD(get_SkirtMaterial)(/*[out, retval]*/ BSTR *pVal);
+   STDMETHOD(put_SkirtMaterial)(/*[in]*/ BSTR newVal);
+   STDMETHOD(get_Surface)(/*[out, retval]*/ BSTR *pVal);
+   STDMETHOD(put_Surface)(/*[in]*/ BSTR newVal);
+   STDMETHOD(get_Y)(/*[out, retval]*/ float *pVal);
+   STDMETHOD(put_Y)(/*[in]*/ float newVal);
+   STDMETHOD(get_X)(/*[out, retval]*/ float *pVal);
+   STDMETHOD(put_X)(/*[in]*/ float newVal);
+   STDMETHOD(get_CapMaterial)(/*[out, retval]*/ BSTR *pVal);
+   STDMETHOD(put_CapMaterial)(/*[in]*/ BSTR newVal);
+   STDMETHOD(get_RingMaterial)(/*[out, retval]*/ BSTR *pVal);
+   STDMETHOD(put_RingMaterial)(/*[in]*/ BSTR newVal);
+   STDMETHOD(get_Threshold)(/*[out, retval]*/ float *pVal);
+   STDMETHOD(put_Threshold)(/*[in]*/ float newVal);
+   STDMETHOD(get_Force)(/*[out, retval]*/ float *pVal);
+   STDMETHOD(put_Force)(/*[in]*/ float newVal);
+   STDMETHOD(get_HeightScale)(/*[out, retval]*/ float *pVal);
+   STDMETHOD(put_HeightScale)(/*[in]*/ float newVal);
+   STDMETHOD(get_RingSpeed)(/*[out, retval]*/ float *pVal);
+   STDMETHOD(put_RingSpeed)(/*[in]*/ float newVal);
+   STDMETHOD(get_Orientation)(/*[out, retval]*/ float *pVal);
+   STDMETHOD(put_Orientation)(/*[in]*/ float newVal);
+   STDMETHOD(get_RingDropOffset)(/*[out, retval]*/ float *pVal);
+   STDMETHOD(put_RingDropOffset)(/*[in]*/ float newVal);
+   STDMETHOD(get_CurrentRingOffset)(/*[out, retval]*/ float *pVal);
+   STDMETHOD(get_Radius)(/*[out, retval]*/ float *pVal);
+   STDMETHOD(put_Radius)(/*[in]*/ float newVal);
+   STDMETHOD(get_HasHitEvent)(/*[out, retval]*/ VARIANT_BOOL *pVal);
+   STDMETHOD(put_HasHitEvent)(/*[in]*/ VARIANT_BOOL newVal);
+   STDMETHOD(get_Collidable)(/*[out, retval]*/ VARIANT_BOOL *pVal);
+   STDMETHOD(put_Collidable)(/*[in]*/ VARIANT_BOOL newVal);
+   STDMETHOD(get_CapVisible)(/*[out, retval]*/ VARIANT_BOOL *pVal);
+   STDMETHOD(put_CapVisible)(/*[in]*/ VARIANT_BOOL newVal);
+   STDMETHOD(get_BaseVisible)(/*[out, retval]*/ VARIANT_BOOL *pVal);
+   STDMETHOD(put_BaseVisible)(/*[in]*/ VARIANT_BOOL newVal);
+   STDMETHOD(get_RingVisible)(/*[out, retval]*/ VARIANT_BOOL *pVal);
+   STDMETHOD(put_RingVisible)(/*[in]*/ VARIANT_BOOL newVal);
+   STDMETHOD(get_SkirtVisible)(/*[out, retval]*/ VARIANT_BOOL *pVal);
+   STDMETHOD(put_SkirtVisible)(/*[in]*/ VARIANT_BOOL newVal);
+   STDMETHOD(get_ReflectionEnabled)(/*[out, retval]*/ VARIANT_BOOL *pVal);
+   STDMETHOD(put_ReflectionEnabled)(/*[in]*/ VARIANT_BOOL newVal);
+   STDMETHOD(get_Scatter)(/*[out, retval]*/ float *pVal);
+   STDMETHOD(put_Scatter)(/*[in]*/ float newVal);
+   STDMETHOD(get_EnableSkirtAnimation)(/*[out, retval]*/ VARIANT_BOOL *pVal);
+   STDMETHOD(put_EnableSkirtAnimation)(/*[in]*/ VARIANT_BOOL newVal);
+   STDMETHOD(get_RotX)(/*[out, retval]*/ float *pVal);
+   STDMETHOD(get_RotY)(/*[out, retval]*/ float *pVal);
+   STDMETHOD(PlayHit)();
+
+   BumperData m_d;
+
+private:
+   void UpdateSkirt(const bool doCalculation);
+   void GenerateBaseMesh(Vertex3D_NoTex2 *buf) const;
+   void GenerateSocketMesh(Vertex3D_NoTex2 *buf) const;
+   void GenerateRingMesh(Vertex3D_NoTex2 *buf) const;
+   void GenerateCapMesh(Vertex3D_NoTex2 *buf) const;
+
+   Renderer *m_renderer = nullptr;
+   std::shared_ptr<MeshBuffer> m_baseMeshBuffer;
+   std::shared_ptr<MeshBuffer> m_socketMeshBuffer;
+   std::shared_ptr<MeshBuffer> m_ringMeshBuffer;
+   std::shared_ptr<MeshBuffer> m_capMeshBuffer;
+   std::shared_ptr<MeshBuffer> m_baseEdgeBuffer; // Editor wireframes, built on demand
+   std::shared_ptr<MeshBuffer> m_socketEdgeBuffer;
+   std::shared_ptr<MeshBuffer> m_ringEdgeBuffer;
+   std::shared_ptr<MeshBuffer> m_capEdgeBuffer;
+
+   Matrix3D m_fullMatrix;
+   Vertex3D_NoTex2 *m_ringVertices = nullptr;
+   std::unique_ptr<Texture> m_ringTexture;
+   std::unique_ptr<Texture> m_skirtTexture;
+   std::unique_ptr<Texture> m_baseTexture;
+   std::unique_ptr<Texture> m_capTexture;
+
+   float   m_baseHeight;
+   float   m_skirtCounter = 0.0f;
+   bool    m_updateSkirt = false;
+   bool    m_doSkirtAnimation = false;
+   bool    m_enableSkirtAnimation = true;
+   bool    m_ringDown = false;
+   bool    m_ringAnimate = false;
+
+   BumperHitCircle *m_pbumperhitcircle = nullptr;
+
+   float   m_rotx = 0.0f; // only for reading through script
+   float   m_roty = 0.0f;
+};

@@ -1,0 +1,99 @@
+// license:GPLv3+
+
+#include "core/stdafx.h"
+#include "LightseqStatesProperty.h"
+
+#include "parts/Collection.h"
+#include "parts/lightseq.h"
+#include "ui/win/resource.h"
+
+
+LightseqStatesProperty::LightseqStatesProperty(const vector<IWinUIPart *> *pvsel) : BasePropertyDialog(IDD_PROPLIGHTSEQ_STATE, pvsel)
+{
+    m_posXEdit.SetDialog(this);
+    m_posYEdit.SetDialog(this);
+    m_updateIntervalEdit.SetDialog(this);
+    m_collectionCombo.SetDialog(this);
+}
+
+void LightseqStatesProperty::UpdateVisuals(const int dispid/*=-1*/)
+{
+    for (int i = 0; i < SelCount(); i++)
+    {
+        if ((SelAt(i) == nullptr) || (SelAt(i)->GetItemType() != eItemLightSeq))
+            continue;
+        LightSeq *const lightseq = (LightSeq *)SelAt(i)->GetEditable();
+
+        if (dispid == 9 || dispid == -1)
+            PropertyDialog::SetFloatTextbox(m_posXEdit, lightseq->GetX());
+        if (dispid == 10 || dispid == -1)
+            PropertyDialog::SetFloatTextbox(m_posYEdit, lightseq->GetY());
+        if (dispid == IDC_LIGHTSEQ_UPDATE_INTERVAL_EDIT || dispid == -1)
+            PropertyDialog::SetIntTextbox(m_updateIntervalEdit, lightseq->GetUpdateInterval());
+        if (dispid == DISPID_Collection || dispid == -1)
+            PropertyDialog::UpdateCollectionComboBox(lightseq->GetPTable(), m_collectionCombo, lightseq->m_d.m_collection.c_str());
+
+        // only show the first element on multi-select
+        break;
+    }
+}
+
+void LightseqStatesProperty::UpdateProperties(const int dispid)
+{
+    for (int i = 0; i < SelCount(); i++)
+    {
+        if ((SelAt(i) == nullptr) || (SelAt(i)->GetItemType() != eItemLightSeq))
+            continue;
+        LightSeq *const lightseq = (LightSeq *)SelAt(i)->GetEditable();
+        switch (dispid)
+        {
+            case 9:
+                CHECK_UPDATE_VALUE_SETTER(lightseq->SetX, lightseq->GetX, PropertyDialog::GetFloatTextbox, m_posXEdit, lightseq);
+                break;
+            case 10:
+                CHECK_UPDATE_VALUE_SETTER(lightseq->SetY, lightseq->GetY, PropertyDialog::GetFloatTextbox, m_posYEdit, lightseq);
+                break;
+            case IDC_LIGHTSEQ_UPDATE_INTERVAL_EDIT:
+                CHECK_UPDATE_VALUE_SETTER(lightseq->SetUpdateInterval, lightseq->GetUpdateInterval, PropertyDialog::GetIntTextbox, m_updateIntervalEdit, lightseq);
+                break;
+            case DISPID_Collection:
+            {
+                PropertyDialog::StartUndo(lightseq);
+                lightseq->m_d.m_collection = PropertyDialog::GetComboBoxText(m_collectionCombo);
+                PropertyDialog::EndUndo(lightseq);
+                break;
+            }
+            default:
+                break;
+        }
+    }
+    UpdateVisuals(dispid);
+}
+
+BOOL LightseqStatesProperty::OnInitDialog()
+{
+    m_posXEdit.AttachItem(9);
+    m_posYEdit.AttachItem(10);
+    m_updateIntervalEdit.AttachItem(IDC_LIGHTSEQ_UPDATE_INTERVAL_EDIT);
+    m_collectionCombo.AttachItem(DISPID_Collection);
+    UpdateVisuals();
+
+    m_resizer.Initialize(GetHwnd(), CRect(0, 0, 0, 0));
+    m_resizer.AddChild(GetDlgItem(IDC_STATIC1), CResizer::topleft, 0);
+    m_resizer.AddChild(GetDlgItem(IDC_STATIC2), CResizer::topleft, 0);
+    m_resizer.AddChild(GetDlgItem(IDC_STATIC3), CResizer::topleft, RD_STRETCH_WIDTH);
+    m_resizer.AddChild(GetDlgItem(IDC_STATIC4), CResizer::topleft, 0);
+    m_resizer.AddChild(GetDlgItem(IDC_STATIC5), CResizer::topleft, 0);
+    m_resizer.AddChild(m_posXEdit, CResizer::topleft, RD_STRETCH_WIDTH);
+    m_resizer.AddChild(m_posYEdit, CResizer::topleft, RD_STRETCH_WIDTH);
+    m_resizer.AddChild(m_updateIntervalEdit, CResizer::topleft, RD_STRETCH_WIDTH);
+    m_resizer.AddChild(m_collectionCombo, CResizer::topleft, RD_STRETCH_WIDTH);
+
+    return TRUE;
+}
+
+INT_PTR LightseqStatesProperty::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+   m_resizer.HandleMessage(uMsg, wParam, lParam);
+   return DialogProcDefault(uMsg, wParam, lParam);
+}
