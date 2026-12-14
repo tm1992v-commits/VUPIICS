@@ -38,7 +38,12 @@ public:
    bool IsOpened() const { return IsEditorUIOpened() || IsInGameUIOpened(); }
    void HideUI();
 
+   // Raspberry Pi cabinet: play only, like Android (tables are prepared on the PC), so the live editor never opens
+#ifdef __RPI__
+   void OpenEditorUI() { }
+#else
    void OpenEditorUI() { m_editorUI.Open(); }
+#endif
    bool IsEditorUIOpened() const { return m_editorUI.IsOpened(); }
    bool IsEditorViewMode() const { return m_editorUI.IsOpened() && !m_editorUI.IsPreview(); }
    bool IsEditorBackdropViewMode() const { return m_editorUI.IsOpened() && m_editorUI.IsBackdropEditMode(); }

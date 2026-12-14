@@ -51,7 +51,11 @@ void HomePage::BuildPage()
          }));
 
    ////////////////////////////////////////////////////////////////////////////////////////////////
+#ifdef __RPI__
+   const bool allowLiveEditor = false; // Raspberry Pi cabinet: play only (see LiveUI::OpenEditorUI)
+#else
    const bool allowLiveEditor = hasKeyboard && m_player->m_renderer->m_stereo3D != STEREO_VR && m_player->m_ptable->m_liveBaseTable;
+#endif
    if (allowLiveEditor || isTouch || !hasKeyboard || (m_player->m_pininput.HasTouchInput() && !m_player->m_vrDevice))
    AddItem(std::make_unique<InGameUIItem>(InGameUIItem::LabelType::Header, "Misc. Actions"s));
 

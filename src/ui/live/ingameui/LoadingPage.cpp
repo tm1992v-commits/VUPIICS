@@ -5,6 +5,7 @@
 
 #include "core/player.h"
 #include "core/VPApp.h"
+#include "core/AppName.h"
 #include "renderer/Sampler.h"
 #include "renderer/Texture.h"
 #include "ui/live/LiveUI.h"
@@ -272,7 +273,7 @@ void LoadingPage::RenderLoadingScreen(const ImVec4& rect)
    // Logo, horizontally centered in the upper mid of the screen
    if (!m_logo && !m_logoLoadFailed)
    {
-      if (std::shared_ptr<const BaseTexture> tex = BaseTexture::CreateFromFile(g_app->m_fileLocator.GetAppPath(FileLocator::AppSubFolder::Assets, "vpinball-logo.png")); tex != nullptr)
+      if (std::shared_ptr<const BaseTexture> tex = BaseTexture::CreateFromFile(g_app->m_fileLocator.GetAppPath(FileLocator::AppSubFolder::Assets, APP_LOGO_FILE)); tex != nullptr)
          m_logo = std::make_shared<Sampler>(m_player->m_renderer->m_renderDevice, "InGameUILoadingLogo"s, tex, false);
       else
          m_logoLoadFailed = true;

@@ -1,0 +1,49 @@
+name: vupiics-rpi
+# VUPIICS player for Raspberry Pi (play only, no live editor), built on a free GitHub arm64 runner.
+# Built inside Debian trixie, the same base as Raspberry Pi OS trixie, so the program matches the Pi's libraries.
+on:
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build-rpi:
+    name: Build VUPIICS BGFX rpi linux aarch64 Release
+    runs-on: ubuntu-24.04-arm
+    container: debian:trixie
+    timeout-minutes: 300
+    steps:
+      - name: Install build tools
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential ca-certificates curl git pkg-config autoconf automake libtool cmake nasm bison python3 \
+            zlib1g-dev libdrm-dev libgbm-dev libgles2-mesa-dev libudev-dev libx11-dev libxcursor-dev libxi-dev libxss-dev \
+            libxtst-dev libxkbcommon-dev libxrandr-dev libasound2-dev libpipewire-0.3-dev libwayland-dev autotools-dev \
+            libegl-dev libglvnd-core-dev libltdl-dev libspa-0.2-dev libxrender-dev libffi-dev libglvnd-dev libpciaccess-dev \
+            libwayland-bin m4 libcap-dev libgles-dev libxfixes-dev libgpiod-dev libglu1-mesa-dev libgl1-mesa-dev \
+            libwayland-egl-backend-dev
+      - uses: actions/checkout@v4
+      - name: Build external libraries
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          BUILD_TYPE=Release NUM_PROCS=$(nproc) ./platforms/linux-aarch64/external.sh
+      - name: Build
+        run: |
+          perl -i -pe"s/unknown/$(git rev-parse --short HEAD)/g" src/core/git_version.h
+          cmake -DRENDERER=BGFX -DPLATFORM=linux -DARCH=aarch64 -DCMAKE_BUILD_TYPE=Release -DBUILD_RPI=ON -B build/Release
+          cmake --build build/Release -- -j$(nproc)
+      - name: Stage
+        run: |
+          mkdir -p tmp stage
+          cp build/Release/VPinballX_BGFX stage
+          cp -a build/Release/*.{so,so.*} stage
+          cp -r build/Release/assets build/Release/plugins build/Release/scripts build/Release/docs stage
+          tar czf tmp/VUPIICS_BGFX-$(git rev-parse --short HEAD)-rpi-linux-aarch64-Release.tar.gz -C stage .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VUPIICS_BGFX-rpi-linux-aarch64-Release
+          path: tmp/*
+          retention-days: 30

@@ -826,7 +826,7 @@ void EditorUI::RenderUI()
    if (m_fileOp && m_fileOp->completed)
       FinishFileOp();
 
-#if !((defined(__APPLE__) && ((defined(TARGET_OS_IOS) && TARGET_OS_IOS) || (defined(TARGET_OS_TV) && TARGET_OS_TV))) || defined(__ANDROID__))
+#if !((defined(__APPLE__) && ((defined(TARGET_OS_IOS) && TARGET_OS_IOS) || (defined(TARGET_OS_TV) && TARGET_OS_TV))) || defined(__ANDROID__) || defined(__RPI__))
 
    bool showFullUI = !m_inspectionModal.IsVisible() && !IsFlyMode();
    m_renderer->GetPrimaryView()->SetRenderScene(!showFullUI); // While areas are drawn, the scene lives in the viewport panes

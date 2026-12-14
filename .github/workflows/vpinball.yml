@@ -1,6 +1,6 @@
 name: vpinball
 on:
-  push:
+  # push: (VUPIICS: off, manual runs only; the Raspberry Pi player is built by vupiics-rpi.yml)
   # pull_request:
   workflow_dispatch:
     inputs:

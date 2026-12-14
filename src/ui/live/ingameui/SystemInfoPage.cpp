@@ -4,6 +4,7 @@
 #include "SystemInfoPage.h"
 
 #include "core/VPApp.h"
+#include "core/AppName.h"
 #include "audio/AudioPlayer.h"
 #include "parts/Sound.h"
 #include "renderer/Renderer.h"
@@ -79,7 +80,7 @@ SystemInfoPage::SystemInfoPage()
 void SystemInfoPage::BuildPage()
 {
    std::ostringstream info;
-   info << std::format(" *Visual Pinball*: {} \n", VP_VERSION_STRING_FULL_LITERAL);
+   info << std::format(" *" APP_NAME "* (based on Visual Pinball X): {} \n", VP_VERSION_STRING_FULL_LITERAL);
    info << std::format(" *Logical CPU cores*: {}\n", g_app->GetLogicalNumberOfProcessors());
    info << std::format(" *GPU*: {} ({})\n", g_pplayer->m_renderer->m_renderDevice->m_GPU_name, g_pplayer->m_renderer->m_renderDevice->m_driver_name);
    // 2 reasons HDR can be off: display is not in HDR mode so no HDR10 backbuffer (see allowHDR10ColorSpace),
