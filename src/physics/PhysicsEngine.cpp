@@ -575,6 +575,7 @@ void PhysicsEngine::UpdatePhysics(uint64_t targetTimeUs)
          ushock_output_update(/*sim_msec*/ cur_time_msec);
       }
 
+      Export2D::MeasureBeforeTimers(); // measurement mode: VBScript random state of this step, before its timers (does nothing otherwise)
 #ifdef ACCURATETIMERS
       if (g_pplayer
 #if !defined(ENABLE_BGFX)
@@ -630,6 +631,22 @@ void PhysicsEngine::UpdatePhysics(uint64_t targetTimeUs)
 
    if (g_pplayer)
       g_pplayer->m_logicProfiler.ExitProfileSection();
+}
+
+// 2026-12-17: collision log for replay comparison (VUPIICS). With the environment variable VPX_TRACCIA_URTI set, every
+// collision handled in step 3 of PhysicsSimulateCycle is printed to stderr (physics time, hit time, object type, part,
+// box, normal, distance, contact flag and the ball velocity before and after Collide). No effect on the simulation.
+static void TracciaUrto(const char* const fase, const uint64_t t_usec, const HitBall* const pball, const HitObject* const pho)
+{
+   const CollisionEvent& c = pball->m_coll;
+   if (fase[0] == 'p')
+      fprintf(stderr, "URTO t=%llu ht=%.6f tipo=%d parte=%s box=(%.3f,%.3f,%.3f,%.3f,%.3f,%.3f) n=(%.5f,%.5f,%.5f) d=%.5f c=%d pos=(%.4f,%.4f,%.4f) v=(%.5f,%.5f,%.5f)\n",
+         (unsigned long long)t_usec, c.m_hittime, (int)pho->GetType(), pho->m_editable ? pho->m_editable->GetName().c_str() : "",
+         pho->m_hitBBox.left, pho->m_hitBBox.top, pho->m_hitBBox.zlow, pho->m_hitBBox.right, pho->m_hitBBox.bottom, pho->m_hitBBox.zhigh,
+         c.m_hitnormal.x, c.m_hitnormal.y, c.m_hitnormal.z, c.m_hitdistance, (int)c.m_isContact,
+         pball->m_d.m_pos.x, pball->m_d.m_pos.y, pball->m_d.m_pos.z, pball->m_d.m_vel.x, pball->m_d.m_vel.y, pball->m_d.m_vel.z);
+   else
+      fprintf(stderr, "URTO   dopo v=(%.5f,%.5f,%.5f)\n", pball->m_d.m_vel.x, pball->m_d.m_vel.y, pball->m_d.m_vel.z);
 }
 
 void PhysicsEngine::PhysicsSimulateCycle(float dtime) // move physics forward to this time
@@ -771,7 +788,12 @@ void PhysicsEngine::PhysicsSimulateCycle(float dtime) // move physics forward to
 #ifdef DEBUGPHYSICS
             c_collisioncnt++;
 #endif
+            static const bool s_tracciaUrti = getenv("VPX_TRACCIA_URTI") != nullptr; // 2026-12-17: collision log (TracciaUrto)
+            if (s_tracciaUrti)
+               TracciaUrto("prima", m_curPhysicsFrameTime - m_startTime_usec, pball, pho);
             pho->Collide(pball->m_coll);                 //!!!!! 3) collision on active ball
+            if (s_tracciaUrti && i < m_vballs.size() && m_vballs[i] == pball)
+               TracciaUrto("dopo", 0, pball, pho);
             pball->m_coll.m_obj = nullptr;               // remove trial hit object pointer
 
             // Collide may have changed the velocity of the ball, 

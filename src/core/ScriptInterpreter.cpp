@@ -286,6 +286,33 @@ void ScriptInterpreter::Evaluate(const string &script, bool isDebugStatement)
       m_pScript->SetScriptState(SCRIPTSTATE_CONNECTED);
 }
 
+// 2026-12-17: value of a numeric VBScript expression (ParseScriptText with SCRIPTTEXT_ISEXPRESSION), used by the
+// measurement mode to record the state of the script random generator (Rnd(0)). False if it can not be evaluated.
+bool ScriptInterpreter::EvaluateNumber(const string &expression, double &value)
+{
+   if (m_pScriptParse == nullptr)
+      return false;
+   VARIANT res;
+   VariantInit(&res);
+   EXCEPINFO exception {};
+   const HRESULT hr = m_pScriptParse->ParseScriptText(MakeWString(expression).c_str(), nullptr, nullptr, nullptr, m_compileContextCookie, 0,
+      SCRIPTTEXT_ISEXPRESSION, &res, &exception);
+   bool ok = false;
+   if (SUCCEEDED(hr))
+   {
+      if (V_VT(&res) == VT_R4)
+         value = V_R4(&res), ok = true;
+      else if (V_VT(&res) == VT_R8)
+         value = V_R8(&res), ok = true;
+      else if (V_VT(&res) == VT_I4)
+         value = V_I4(&res), ok = true;
+      else if (V_VT(&res) == VT_I2)
+         value = V_I2(&res), ok = true;
+   }
+   VariantClear(&res);
+   return ok;
+}
+
 // The engine is left in its initialized state (see Start): the parsed code is only queued for a later start, so none of it
 // runs (no top-level code, no ExecuteGlobal'd includes), and Stop drops it. Syntax errors are reported by the parse itself
 void ScriptInterpreter::Parse(const string &script)

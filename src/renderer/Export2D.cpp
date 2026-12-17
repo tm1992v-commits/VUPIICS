@@ -8220,6 +8220,19 @@ bool IsMeasuring()
    return measuring;
 }
 
+// 2026-12-17: state of the VBScript random generator (24 bit, Rnd(0) * 2^24) at the start of the current step, before the
+// timers of the step (-1: unknown). Table scripts draw Rnd in timers and hit events (e.g. a random jump of the ball on
+// targets) and seed it with the clock (Randomize): without it a replay of a shot can not draw the same numbers.
+static int64_t s_misRnd = -1;
+
+void MeasureBeforeTimers()
+{
+   if (s_misura != 1)
+      return;
+   double v = 0.;
+   s_misRnd = (g_pplayer && g_pplayer->m_scriptInterpreter && g_pplayer->m_scriptInterpreter->EvaluateNumber("Rnd(0)", v)) ? (int64_t)std::llround(v * 16777216.0) : -1;
+}
+
 void MeasureBeforeCycle()
 {
    if (s_misura == 1)
@@ -8348,6 +8361,13 @@ void MeasureStep()
       if (!s_misRec.contains("caso"))
          s_misRec["caso"] = nlohmann::json::array();
       s_misRec["caso"].push_back({ el, (uint32_t)(s_misCaso >> 32), (uint32_t)(s_misCaso & 0xFFFFFFFFull) });
+      // 2026-12-17: VBScript random state at the start of this step (before its timers), when known
+      if (s_misRnd >= 0)
+      {
+         if (!s_misRec.contains("rnd"))
+            s_misRec["rnd"] = nlohmann::json::array();
+         s_misRec["rnd"].push_back({ el, s_misRnd });
+      }
       // 2026-12-17: the balls of the table when they change (count or locked state), with position and velocity: the
       // replay can check that the script created, released or removed the same balls (each ball costs random draws)
       nlohmann::json pall = nlohmann::json::array();

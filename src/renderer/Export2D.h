@@ -24,6 +24,7 @@ namespace Export2D
    // Measurement mode: called right before the movers and the ball cycle of each physics step (after the timers): keeps
    // the state of the VPX random generator, written for each ms of a test ("caso"), so a replay makes the same choices
    void MeasureBeforeCycle();
+   void MeasureBeforeTimers(); // 2026-12-17: script random state (VBScript Rnd) at the start of the step, before the timers
    // Measurement mode (VPX_MISURA2D set): the physics loop must simulate every millisecond, never skip time forward
    // (anti hung / PhysicsMaxLoops), or the samples of a test jump ~20 ms on heavy tables (2026-12-18)
    bool IsMeasuring();
