@@ -1342,7 +1342,7 @@ bool LightSeq::ProcessTracer(_tracer * const pTracer, const LightState State)
          for (int i = 0; i < pTracer->length; ++i)
          {
             // Generates integer random number 0..(size-1)
-            const int randomLight = (int)(size * rand_mt_01());
+            const int randomLight = (int)(size * rand_fx_01()); // effects generator (see def.h)
             // get the state of this light
             LightState state = GetElementState(randomLight);
             // invert the state

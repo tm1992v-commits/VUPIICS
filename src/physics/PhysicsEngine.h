@@ -62,6 +62,8 @@ public:
    string GetPerfInfo(bool resetMax);
 
    const vector<HitObject *>& GetHitObjects() const { return m_hitoctree.GetHitObjects(); }
+   // Colliders bounding the playfield (table edges): the last ones of the list the static quadtree is built from
+   const vector<HitObject *>& GetCabinetHitObjects() const { return m_cabinetHitObjects; }
    const vector<HitObject *> &GetUIHitObjects(IEditable *editable);
 
    bool IsStarted() const { return m_physicsStarted; }

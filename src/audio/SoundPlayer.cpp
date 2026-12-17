@@ -384,8 +384,8 @@ void SoundPlayer::Play(
          float newFreq = sampleFreq + (float)pitch;
          if (randompitch > 0.f)
          {
-            const float rndh = rand_mt_01();
-            const float rndl = rand_mt_01();
+            const float rndh = rand_fx_01(); // effects generator: this runs on the audio thread (see def.h)
+            const float rndl = rand_fx_01();
             newFreq *= 1.f + (randompitch * rndh * rndh) - (randompitch * rndl * rndl * 0.5f);
          }
          m_pitchFactor = newFreq / sampleFreq;

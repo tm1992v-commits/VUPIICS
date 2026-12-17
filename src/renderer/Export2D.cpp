@@ -6098,12 +6098,17 @@ static bool WriteEditorInfo(const std::filesystem::path& out)
          else if (ho->GetType() == eCircle && ho->m_editable->GetItemType() == eItemBumper && ho->m_enabled)
          {
             const Bumper* const b = static_cast<const Bumper*>(ho->m_editable);
-            bumper.push_back({ { "parte", b->GetName() }, { "forza", b->m_d.m_force }, { "soglia", ho->m_threshold }, { "dispersione_gradi", RADTOANG(ho->m_scatter) } });
+            // 2026-12-17: "soglia" = the bumper threshold BumperHitCircle::Collide compares with (Bumper::m_d.m_threshold);
+            // before it was the hit object's m_threshold, never set by Bumper::PhysicSetup (always 0)
+            bumper.push_back({ { "parte", b->GetName() }, { "forza", b->m_d.m_force }, { "soglia", b->m_d.m_threshold }, { "dispersione_gradi", RADTOANG(ho->m_scatter) } });
          }
          else if (ho->GetType() == eLineSegSlingshot && ho->m_enabled)
          {
             const LineSegSlingshot* const l = static_cast<const LineSegSlingshot*>(ho);
-            fionde.push_back({ { "parte", ho->m_editable->GetName() }, { "p", { l->v1.x, l->v1.y, l->v2.x, l->v2.y } }, { "forza", l->m_force }, { "soglia", ho->m_threshold } });
+            // "soglia" = hit threshold of the segment (events); "soglia_fionda" (2026-12-17) = the speed LineSegSlingshot::Collide
+            // needs to kick (Surface::m_d.m_slingshot_threshold), which can differ (e.g. 3 against 2)
+            fionde.push_back({ { "parte", ho->m_editable->GetName() }, { "p", { l->v1.x, l->v1.y, l->v2.x, l->v2.y } }, { "forza", l->m_force }, { "soglia", ho->m_threshold },
+               { "soglia_fionda", l->m_psurface->m_d.m_slingshot_threshold } });
          }
       }
       for (IEditable* part : t->GetParts())
@@ -6182,13 +6187,42 @@ static bool WriteEditorInfo(const std::filesystem::path& out)
    nlohmann::json altri = nlohmann::json::array();
    static const char* const OT[] = { "nulla", "punto3d", "linea", "fionda", "punto", "cerchio", "paletta", "molla", "spinner", "palla",
       "poligono", "triangolo", "piano", "filo", "cancello", "testo", "rullo", "sequenza_luci", "primitiva", "bersaglio", "sensore", "kicker" };
-   for (const HitObject* ho : g_pplayer->m_physics->GetHitObjects())
+   // 2026-12-17: the shapes are written in the order the static quadtree is BUILT from (PhysicsEngine constructor: the
+   // colliders of each part, parts in table order, then the cabinet bounds), not in the order of the built tree
+   // (GetHitObjects, reordered by the subdivision). The tree, hence the order in which a ball tests the shapes and
+   // handles its contacts, depends on that order: a replay must build it from the same list to give the same numbers.
+   vector<const HitObject*> ordine;
+   for (IEditable* const pe : g_pplayer->m_ptable->GetParts())
+      if (const IHitable* const ph = pe->GetIHitable())
+         for (const HitObject* const ho : ph->GetHitObjects(false))
+            if (ho && ho->GetType() != eBall)
+               ordine.push_back(ho);
+   const size_t nParti = ordine.size();
+   for (const HitObject* const ho : g_pplayer->m_physics->GetCabinetHitObjects())
+      ordine.push_back(ho);
    {
+      // same set as the quadtree (no part edited live): otherwise the order of the tree, as before
+      vector<const HitObject*> a(ordine.begin(), ordine.end()), b(g_pplayer->m_physics->GetHitObjects().begin(), g_pplayer->m_physics->GetHitObjects().end());
+      std::sort(a.begin(), a.end());
+      std::sort(b.begin(), b.end());
+      if (a != b)
+      {
+         PLOGW << "Export2D: collider list of the parts differs from the quadtree (" << a.size() << " / " << b.size() << "): tree order kept";
+         ordine.assign(g_pplayer->m_physics->GetHitObjects().begin(), g_pplayer->m_physics->GetHitObjects().end());
+      }
+      else
+         j["ordine_urti"] = "costruzione";
+   }
+   for (size_t io = 0; io < ordine.size(); io++)
+   {
+      const HitObject* const ho = ordine[io];
       if (!ho)
          continue;
       const int ot = ho->GetType();
       nlohmann::json u;
       u["parte"] = ho->m_editable ? ho->m_editable->GetName() : string();
+      if (j.contains("ordine_urti") && io >= nParti)
+         u["mobile"] = true; // table edge made by the engine itself (PhysicsEngine::AddCabinetBoundingHitShapes)
       u["tipo"] = ot >= 0 && ot < (int)(sizeof(OT) / sizeof(OT[0])) ? OT[ot] : "altro";
       u["attivo"] = ho->m_enabled;
       u["box"] = { ho->m_hitBBox.left, ho->m_hitBBox.top, ho->m_hitBBox.zlow, ho->m_hitBBox.right, ho->m_hitBBox.bottom, ho->m_hitBBox.zhigh };
@@ -8314,6 +8348,27 @@ void MeasureStep()
       if (!s_misRec.contains("caso"))
          s_misRec["caso"] = nlohmann::json::array();
       s_misRec["caso"].push_back({ el, (uint32_t)(s_misCaso >> 32), (uint32_t)(s_misCaso & 0xFFFFFFFFull) });
+      // 2026-12-17: the balls of the table when they change (count or locked state), with position and velocity: the
+      // replay can check that the script created, released or removed the same balls (each ball costs random draws)
+      nlohmann::json pall = nlohmann::json::array();
+      for (const Ball* const pb : g_pplayer->m_vball)
+      {
+         const HitBall* const b = &pb->m_hitBall;
+         pall.push_back({ b->m_d.m_pos.x, b->m_d.m_pos.y, b->m_d.m_pos.z, b->m_d.m_vel.x, b->m_d.m_vel.y, b->m_d.m_vel.z, b->m_d.m_lockedInKicker ? 1 : 0 });
+      }
+      static size_t s_ultimeN = (size_t)-1;
+      static int s_ultimiPresi = -1;
+      int presi = 0;
+      for (const Ball* const pb : g_pplayer->m_vball)
+         presi += pb->m_hitBall.m_d.m_lockedInKicker ? 1 : 0;
+      if (!s_misRec.contains("palline"))
+         s_ultimeN = (size_t)-1, s_misRec["palline"] = nlohmann::json::array();
+      if (g_pplayer->m_vball.size() != s_ultimeN || presi != s_ultimiPresi)
+      {
+         s_misRec["palline"].push_back({ el, pall });
+         s_ultimeN = g_pplayer->m_vball.size();
+         s_ultimiPresi = presi;
+      }
    }
    if (s_misBall && std::find(g_pplayer->m_vball.begin(), g_pplayer->m_vball.end(), s_misBall) == g_pplayer->m_vball.end())
    {
@@ -8343,6 +8398,12 @@ void MeasureStep()
          const vec3& p = s_misBall->GetPosition();
          const vec3& v = s_misBall->GetVelocity();
          c.push_back(p.x), c.push_back(p.y), c.push_back(p.z), c.push_back(v.x), c.push_back(v.y);
+         // 3D state of the ball in a separate list (the columns of "campioni" stay as they are):
+         // [ms, vz, angular momentum x, y, z], to compare the vertical motion and the spin step by step
+         const Vertex3Ds& am = s_misBall->m_hitBall.m_angularmomentum;
+         if (!s_misRec.contains("palla3d"))
+            s_misRec["palla3d"] = nlohmann::json::array();
+         s_misRec["palla3d"].push_back({ el, v.z, am.x, am.y, am.z });
       }
       if (fm)
          c.push_back(RADTOANG(fm->m_angleCur)), c.push_back(RADTOANG(fm->m_angleSpeed));

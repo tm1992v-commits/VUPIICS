@@ -651,6 +651,13 @@ __forceinline float rand_mt_01()  { return map_u32_to_unifloat(mwc64x(mwc64x_sta
 __forceinline float rand_mt_m11() { return (float)((int)mwc64x(mwc64x_state) >> (32-25)) * 0.000000059604644775390625f; } // [-1..1)
 #endif
 
+// VUPIICS 2026-12-17: random numbers for effects only (sound pitch, light sequences). They used rand_mt_01, the physics
+// generator: the sound player draws on the audio thread (command queue), at any time during the physics steps, so the
+// ball scatter depended on when sounds were played and two threads shared one unguarded state. Effects now have their
+// own state: the physics random sequence depends only on the physics (and the nudge input) again.
+extern uint64_t mwc64x_fx_state;
+__forceinline float rand_fx_01() { return map_u32_to_unifloat(mwc64x(mwc64x_fx_state)); } // [0..1)
+
 //
 
 // flip bits on decimal point (bit reversal)/van der Corput/radical inverse

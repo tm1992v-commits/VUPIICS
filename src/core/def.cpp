@@ -39,6 +39,7 @@ static const char point = std::use_facet<std::numpunct<char>>(std::locale("")).d
 #endif
 
 uint64_t mwc64x_state = 4077358422479273989ull;
+uint64_t mwc64x_fx_state = 4077358422479273989ull; // effects only (sound pitch, light sequences), see def.h
 
 // (optionally) convert decimal point to locale specific one (i.e. ',' or force to always use '.')
 // and trim all trailing zeros for better readability
