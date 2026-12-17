@@ -553,7 +553,8 @@ void PhysicsEngine::UpdatePhysics(uint64_t targetTimeUs)
             - delta_frame; //!! one could also do this directly in the while loop condition instead (so that the while loop will really match with the current time), but that leads to some stuttering on some heavy frames
 
          // hung in the physics loop over 200 milliseconds or the number of physics iterations to catch up on is high (i.e. very low/unplayable FPS)
-         if ((cur_time_usec - initial_time_usec > 200000) || (m_physicsMaxLoops != 0 && m_phys_iterations > m_physicsMaxLoops))
+         // Measurement mode (VPX_MISURA2D): no skip, every millisecond is simulated (Export2D::IsMeasuring)
+         if (!Export2D::IsMeasuring() && ((cur_time_usec - initial_time_usec > 200000) || (m_physicsMaxLoops != 0 && m_phys_iterations > m_physicsMaxLoops)))
          { // can not keep up to real time
             m_curPhysicsFrameTime = initial_time_usec; // skip physics forward ... slip-cycles -> 'slowed' down physics
             m_nextPhysicsFrameTime = initial_time_usec + PHYSICS_STEPTIME;

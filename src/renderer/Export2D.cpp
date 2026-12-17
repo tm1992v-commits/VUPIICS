@@ -8180,6 +8180,12 @@ static Ball* s_misBall = nullptr;
 static nlohmann::json s_misRec;
 static uint64_t s_misCaso = 0;   // VPX random state before the cycle of the current step (MeasureBeforeCycle)
 
+bool IsMeasuring()
+{
+   static const bool measuring = [] { const char* const v = std::getenv("VPX_MISURA2D"); return v != nullptr && *v != 0; }();
+   return measuring;
+}
+
 void MeasureBeforeCycle()
 {
    if (s_misura == 1)
