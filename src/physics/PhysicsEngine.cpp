@@ -635,18 +635,19 @@ void PhysicsEngine::UpdatePhysics(uint64_t targetTimeUs)
 
 // 2026-12-17: collision log for replay comparison (VUPIICS). With the environment variable VPX_TRACCIA_URTI set, every
 // collision handled in step 3 of PhysicsSimulateCycle is printed to stderr (physics time, hit time, object type, part,
-// box, normal, distance, contact flag and the ball velocity before and after Collide). No effect on the simulation.
+// box, normal, distance, contact flag and the ball velocity before and after Collide; 9 significant digits, exact for
+// float). No effect on the simulation.
 static void TracciaUrto(const char* const fase, const uint64_t t_usec, const HitBall* const pball, const HitObject* const pho)
 {
    const CollisionEvent& c = pball->m_coll;
    if (fase[0] == 'p')
-      fprintf(stderr, "URTO t=%llu ht=%.6f tipo=%d parte=%s box=(%.3f,%.3f,%.3f,%.3f,%.3f,%.3f) n=(%.5f,%.5f,%.5f) d=%.5f c=%d pos=(%.4f,%.4f,%.4f) v=(%.5f,%.5f,%.5f)\n",
+      fprintf(stderr, "URTO t=%llu ht=%.9g tipo=%d parte=%s box=(%.3f,%.3f,%.3f,%.3f,%.3f,%.3f) n=(%.9g,%.9g,%.9g) d=%.9g c=%d pos=(%.9g,%.9g,%.9g) v=(%.9g,%.9g,%.9g)\n",
          (unsigned long long)t_usec, c.m_hittime, (int)pho->GetType(), pho->m_editable ? pho->m_editable->GetName().c_str() : "",
          pho->m_hitBBox.left, pho->m_hitBBox.top, pho->m_hitBBox.zlow, pho->m_hitBBox.right, pho->m_hitBBox.bottom, pho->m_hitBBox.zhigh,
          c.m_hitnormal.x, c.m_hitnormal.y, c.m_hitnormal.z, c.m_hitdistance, (int)c.m_isContact,
          pball->m_d.m_pos.x, pball->m_d.m_pos.y, pball->m_d.m_pos.z, pball->m_d.m_vel.x, pball->m_d.m_vel.y, pball->m_d.m_vel.z);
    else
-      fprintf(stderr, "URTO   dopo v=(%.5f,%.5f,%.5f)\n", pball->m_d.m_vel.x, pball->m_d.m_vel.y, pball->m_d.m_vel.z);
+      fprintf(stderr, "URTO   dopo v=(%.9g,%.9g,%.9g)\n", pball->m_d.m_vel.x, pball->m_d.m_vel.y, pball->m_d.m_vel.z);
 }
 
 void PhysicsEngine::PhysicsSimulateCycle(float dtime) // move physics forward to this time
