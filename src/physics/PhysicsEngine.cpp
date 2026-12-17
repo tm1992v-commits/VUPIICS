@@ -620,6 +620,12 @@ void PhysicsEngine::UpdatePhysics(uint64_t targetTimeUs)
                fprintf(stderr, "PALETTA t=%llu inizio=%.9g a=%.9g w=%.9g L=%.9g coppia=%.9g sol=%d\n",
                   (unsigned long long)(m_curPhysicsFrameTime - m_startTime_usec), f->m_angleStart, f->m_angleCur, f->m_angleSpeed,
                   f->m_angularMomentum, f->m_curTorque, (int)f->m_solState);
+      if (s_tracciaPalette) // and every ball, in the order of m_vballs (position, locked in kicker, volume set size)
+         for (size_t i = 0; i < m_vballs.size(); i++)
+            fprintf(stderr, "PALLA t=%llu i=%d pos=(%.9g,%.9g,%.9g) v=(%.9g,%.9g,%.9g) presa=%d vol=%d\n",
+               (unsigned long long)(m_curPhysicsFrameTime - m_startTime_usec), (int)i, m_vballs[i]->m_d.m_pos.x, m_vballs[i]->m_d.m_pos.y,
+               m_vballs[i]->m_d.m_pos.z, m_vballs[i]->m_d.m_vel.x, m_vballs[i]->m_d.m_vel.y, m_vballs[i]->m_d.m_vel.z,
+               (int)m_vballs[i]->m_d.m_lockedInKicker, m_vballs[i]->m_d.m_vpVolObjs ? (int)m_vballs[i]->m_d.m_vpVolObjs->size() : -1);
 
       //PLOGD << "PT: " << physics_diff_time << ' ' << physics_to_graphic_diff_time << ' ' << (uint32_t)(m_curPhysicsFrameTime/1000) << ' ' << (uint32_t)(initial_time_usec/1000) << ' ' << cur_time_msec;
 
