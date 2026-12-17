@@ -611,6 +611,15 @@ void PhysicsEngine::UpdatePhysics(uint64_t targetTimeUs)
       for (HitBall *const ball : m_vballs)
          ball->OnPhysicStepProcessed(m_time_msec);
       Export2D::MeasureStep(); // Pinball Editor 2D measurement mode (VPX_MISURA2D), does nothing otherwise
+      // 2026-12-17: with VPX_TRACCIA_URTI, the state of every flipper at the end of the step (9 significant digits), to
+      // compare replays line by line with the same log of TheMelooh Pinball Studio. No effect on the simulation.
+      static const bool s_tracciaPalette = getenv("VPX_TRACCIA_URTI") != nullptr;
+      if (s_tracciaPalette)
+         for (MoverObject *const mo : m_vmover)
+            if (const FlipperMoverObject *const f = dynamic_cast<const FlipperMoverObject *>(mo))
+               fprintf(stderr, "PALETTA t=%llu inizio=%.9g a=%.9g w=%.9g L=%.9g coppia=%.9g sol=%d\n",
+                  (unsigned long long)(m_curPhysicsFrameTime - m_startTime_usec), f->m_angleStart, f->m_angleCur, f->m_angleSpeed,
+                  f->m_angularMomentum, f->m_curTorque, (int)f->m_solState);
 
       //PLOGD << "PT: " << physics_diff_time << ' ' << physics_to_graphic_diff_time << ' ' << (uint32_t)(m_curPhysicsFrameTime/1000) << ' ' << (uint32_t)(initial_time_usec/1000) << ' ' << cur_time_msec;
 
