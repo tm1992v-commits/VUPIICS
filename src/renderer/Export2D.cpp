@@ -3874,6 +3874,15 @@ public:
    OriginalTable(const OriginalTable&) = delete;
    OriginalTable& operator=(const OriginalTable&) = delete;
    PinTable* Get() const { return m_table; }
+   // 2026-12-18: the flipper collision shape of the original table with this name (nullptr if none)
+   const HitFlipper* Flipper(const string& name) const
+   {
+      if (m_physics)
+         for (const HitObject* ho : m_physics->GetHitObjects())
+            if (ho && ho->GetType() == eFlipper && static_cast<const HitFlipper*>(ho)->m_flipperMover.m_pflipper->GetName() == name)
+               return static_cast<const HitFlipper*>(ho);
+      return nullptr;
+   }
 private:
    CComObject<PinTable>* m_table;
    PhysicsEngine* m_physics = nullptr;
@@ -6058,6 +6067,11 @@ static bool WriteEditorInfo(const std::filesystem::path& out)
    j["pallina"] = { { "raggio", radius }, { "massa", ballMass } };
    // Physics values in play (format 2, 2026-11-28): only the numbers the table uses, so the editor can set its own engine
    // the same way. Units: VPX units (VPU, 50 VPU = 1 1/16 inch ball) and VPX time (VPT = 10 ms); angles in degrees.
+   // 2026-12-18: loaded here so the flipper physics below can use it too
+   const OriginalTable original;
+   PinTable* const originalTable = original.Get();
+   if (!originalTable)
+      PLOGW << "Export2D: editor2d.json from the table in play (not loaded again from the file: values the script changes may differ between two exports)";
    {
       PinTable* const t = g_pplayer->m_ptable;
       const bool ovr = t->m_overridePhysics != 0;
@@ -6083,15 +6097,21 @@ static bool WriteEditorInfo(const std::filesystem::path& out)
             continue;
          if (ho->GetType() == eFlipper)
          {
-            const FlipperMoverObject& m = static_cast<const HitFlipper*>(ho)->m_flipperMover;
+            const FlipperMoverObject& ml = static_cast<const HitFlipper*>(ho)->m_flipperMover;
+            // 2026-12-18: the physics values written in the .vpx (the flipper with the same name in the original table,
+            // with its own collision shape): the script changes them in Init (e.g. nFozzy FlipperDeactivate sets
+            // EOSTorque = EOSTorque * EOSReturn / Return) and the 2D game runs Init again, so it must start from the file
+            const HitFlipper* const oh = original.Flipper(ml.m_pflipper->GetName());
+            const FlipperMoverObject& m = oh ? oh->m_flipperMover : ml;
+            const HitObject* const hf = oh ? static_cast<const HitObject*>(oh) : ho;
             const Flipper* const f = m.m_pflipper;
-            const bool fo = f->m_d.m_OverridePhysics || (t->m_overridePhysicsFlipper && ovr);
+            const bool fo = f->m_d.m_OverridePhysics || (f->m_ptable->m_overridePhysicsFlipper && f->m_ptable->m_overridePhysics);
             palette.push_back({ { "parte", f->GetName() }, { "centro", { m.m_hitcircleBase.center.x, m.m_hitcircleBase.center.y } },
                { "raggio_base", m.m_hitcircleBase.radius }, { "raggio_punta", m.m_endradius }, { "lunghezza", m.m_flipperradius },
                { "angolo_inizio", RADTOANG(m.m_angleStart) }, { "angolo_fine", RADTOANG(m.m_angleEnd) },
                { "forza", m.GetStrength() }, { "ritorno", m.GetReturnRatio() }, { "massa", m.GetMass() },
-               { "elasticita", ho->m_elasticity }, { "caduta_elasticita", ho->m_elasticityFalloff }, { "attrito", ho->m_friction },
-               { "dispersione_gradi", RADTOANG(ho->m_scatter) }, { "salita_bobina", fo ? f->m_d.m_OverrideCoilRampUp : f->m_d.m_rampUp },
+               { "elasticita", hf->m_elasticity }, { "caduta_elasticita", hf->m_elasticityFalloff }, { "attrito", hf->m_friction },
+               { "dispersione_gradi", RADTOANG(hf->m_scatter) }, { "salita_bobina", fo ? f->m_d.m_OverrideCoilRampUp : f->m_d.m_rampUp },
                { "smorzamento_fine", fo ? f->m_d.m_OverrideTorqueDamping : f->m_d.m_torqueDamping },
                { "angolo_smorzamento", fo ? f->m_d.m_OverrideTorqueDampingAngle : f->m_d.m_torqueDampingAngle } });
          }
@@ -6285,10 +6305,7 @@ static bool WriteEditorInfo(const std::filesystem::path& out)
    // 2026-12-06 (R16C): the table as written in the .vpx, loaded again from its file (LoadOriginalTable) with its collision
    // shapes, for the values below that the script changes while the table plays (moved parts, lamp filaments warming up,
    // timers, display digits): this way the same table always gives the same editor2d.json, export after export
-   const OriginalTable original;
-   PinTable* const originalTable = original.Get();
-   if (!originalTable)
-      PLOGW << "Export2D: editor2d.json from the table in play (not loaded again from the file: values the script changes may differ between two exports)";
+   // (the original table is loaded above, before the physics block)
    // Parts the table script changes (2026-11-29): which properties, and their state at the start of the game. The images
    // of the shown / hidden ones are in the sprites («tipo» script, valore 0 hidden, 1 shown)
    {
@@ -8396,7 +8413,17 @@ void MeasureStep()
       s_misRec["tolta_dallo_script_ms"] = el;
    }
    if (fm && t.contains("premi_ms") && el >= t.value("premi_ms", 0u) && !s_misRec.contains("premuto_ms"))
+   {
       fm->SetSolenoidState(true), s_misRec["premuto_ms"] = el;
+      // 2026-12-18: the live physics values of the flipper when the test presses it (the table script may have
+      // changed them in Init or in timers: Strength, EOSTorque, RampUp...), so a 2D engine can check it uses the same.
+      const FlipperData& fd = fm->m_pflipper->m_d;
+      s_misRec["fisica_paletta"] = { { "strength", fd.m_strength }, { "eostorque", fd.m_torqueDamping },
+         { "eostorqueangle", fd.m_torqueDampingAngle }, { "return", fd.m_return }, { "rampup", fd.m_rampUp },
+         { "elasticity", fd.m_elasticity }, { "elasticityfalloff", fd.m_elasticityFalloff }, { "friction", fd.m_friction },
+         { "mass", fd.m_mass }, { "startangle", fd.m_StartAngle }, { "endangle", fd.m_EndAngle },
+         { "overridephysics", fd.m_OverridePhysics } };
+   }
    if (fm && t.contains("lascia_ms") && el >= t.value("lascia_ms", 0u) && !s_misRec.contains("lasciato_ms"))
       fm->SetSolenoidState(false), s_misRec["lasciato_ms"] = el;
    if (hp && t.contains("tira_ms") && el >= t.value("tira_ms", 0u) && !s_misRec.contains("tirato_ms"))
