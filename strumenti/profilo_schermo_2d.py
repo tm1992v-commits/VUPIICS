@@ -77,6 +77,11 @@ def main():
     ap.add_argument("--dispositivo", type=int, default=5)
     ap.add_argument("--fascia", type=float, default=0.15)
     ap.add_argument("--pinmame", default="")
+    # --dallalto: vista piatta dall'alto (regola del 16/12 per TPS: l'importatore di TPS accetta solo cotture piatte).
+    # Il modello e' un profilo «editor_dallalto» (BGSet 2, senza autofit della finestra): BGSet e CabinetAutofitMode del
+    # modello restano; l'inquadratura la fa poi esporta_2d.sh (INQUADRA=1, stato_inquadratura.py R21J). Senza --dallalto
+    # si scrive esattamente WriteProfile (BGSet 1 + CabinetAutofitMode 3: vista in prospettiva della finestra).
+    ap.add_argument("--dallalto", action="store_true")
     a = ap.parse_args()
     nome, w, h = DISPOSITIVI[a.dispositivo]
     band = min(max(a.fascia, 0.0), 0.4)
@@ -88,8 +93,9 @@ def main():
         lines = [l.rstrip("\n").rstrip("\r") for l in f]
     bake_w, bake_h, wnd_w, wnd_h = bake_size(w, h)
     # WriteProfile 255-283 (preview = false)
-    ini_set(lines, "Player", "BGSet", "1")
-    ini_set(lines, "Player", "CabinetAutofitMode", "3")
+    if not a.dallalto:
+        ini_set(lines, "Player", "BGSet", "1")
+        ini_set(lines, "Player", "CabinetAutofitMode", "3")
     ini_set(lines, "Player", "PlayfieldFullScreen", "0")
     ini_set(lines, "Player", "PlayfieldWidth", str(wnd_w))
     ini_set(lines, "Player", "PlayfieldHeight", str(wnd_h))
@@ -121,7 +127,7 @@ def main():
     with open(a.uscita, "w", encoding="utf-8", errors="surrogateescape") as f:
         for l in lines:
             f.write(l + "\n")
-    print(f"profilo {a.uscita}: {nome}, finestra {wnd_w}x{wnd_h}, cottura {bake_w}x{bake_h}, fascia {num(band)}")
+    print(f"profilo {a.uscita}: {nome}{' (dall alto)' if a.dallalto else ''}, finestra {wnd_w}x{wnd_h}, cottura {bake_w}x{bake_h}, fascia {num(band)}")
 
 
 if __name__ == "__main__":

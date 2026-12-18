@@ -54,8 +54,30 @@ def scrivi_valore(lines: list[str], sezione: str, chiave: str, valore: str) -> l
     return out
 
 
-def cornici_dichiarate(info: dict) -> tuple[float, float, float, float] | None:
-    """Declared rectangle in clip space (x0, x1, y0, y1) after the frame the bake already applied."""
+def fascia_del_profilo(path: Path) -> float:
+    """PlayfieldTopBand of [Player] in the profile (0 when empty), clamped as RenderView::GetPlayfieldTopBand (0..0.6)."""
+    sez = None
+    for l in leggi_profilo(path):
+        t = l.strip()
+        if t.startswith("[") and t.endswith("]"):
+            sez = t[1:-1].strip()
+        elif sez == "Player" and "=" in t and t.split("=")[0].strip() == "PlayfieldTopBand":
+            v = t.split("=", 1)[1].strip()
+            try:
+                return min(max(float(v), 0.0), 0.6) if v else 0.0
+            except ValueError:
+                return 0.0
+    return 0.0
+
+
+def cornici_dichiarate(info: dict, fascia: float = 0.0) -> tuple[float, float, float, float] | None:
+    """Declared rectangle in clip space (x0, x1, y0, y1) after the frame the bake already applied.
+
+    18/12/2026 (TPS, schermo 7" con fascia): with a top band the projection of the bake is P * frame * squeeze
+    (RenderView.cpp 396-404, squeeze: y' = y * (1 - band) - band). The framing (zoom, move) acts BEFORE the squeeze,
+    so the corners are brought back to the area under the band (y = (y' + band) / (1 - band)): there the area is the
+    whole -1..1 square and the math below is the same as without band. Before, the band was ignored and the table filled
+    the whole screen height, its top hidden under the band."""
     if "tavolo" not in info or len(info["tavolo"]) != 2:
         return None
     w, h = float(info["tavolo"][0]), float(info["tavolo"][1])
@@ -69,13 +91,14 @@ def cornici_dichiarate(info: dict) -> tuple[float, float, float, float] | None:
         for y in (0.0, h):
             q = np.array([x, y, 0.0, 1.0]) @ vp
             xs.append(q[0] / q[3])
-            ys.append(q[1] / q[3])
+            ys.append((q[1] / q[3] + fascia) / (1.0 - fascia))
     return min(xs), max(xs), min(ys), max(ys)
 
 
-def inquadratura(info: dict, zoom_attuale: float, sposta_attuale: tuple[float, float]) -> tuple:
-    """Extra frame (z2, m2x, m2y) that brings the declared rectangle to the screen, and the total values."""
-    c = cornici_dichiarate(info)
+def inquadratura(info: dict, zoom_attuale: float, sposta_attuale: tuple[float, float], fascia: float = 0.0) -> tuple:
+    """Extra frame (z2, m2x, m2y) that brings the declared rectangle to the screen (the area under the band), and the
+    total values."""
+    c = cornici_dichiarate(info, fascia)
     if c is None:
         raise SystemExit("fondo.json senza il rettangolo del tavolo: rifare la cottura con il programma nuovo")
     x0, x1, y0, y1 = c
@@ -116,7 +139,9 @@ def main() -> int:
         print("serve --lavoro")
         return 2
     info = json.loads((a.lavoro / "fondo.json").read_text(encoding="utf-8"))
-    zoom, mx, my, riempie, avvisi, c, finali = inquadratura(info, 1.0, (0.0, 0.0))
+    fascia = fascia_del_profilo(a.profilo) if a.profilo is not None else 0.0
+    zoom, mx, my, riempie, avvisi, c, finali = inquadratura(info, 1.0, (0.0, 0.0), fascia)
+    print("fascia in alto del profilo (PlayfieldTopBand): %.4f" % fascia)
     print("cornici dichiarate (clip, con l'inquadratura della cottura): x %.4f..%.4f y %.4f..%.4f" % c)
     print("tavolo: %.1f x %.1f" % (info["tavolo"][0], info["tavolo"][1]))
     print("inquadratura che riempie lo schermo: zoom %.4f sposta_x %+.4f sposta_y %+.4f (riempie %s)" % (zoom, mx, my, riempie))
