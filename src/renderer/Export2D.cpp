@@ -6244,7 +6244,10 @@ static bool WriteEditorInfo(const std::filesystem::path& out)
       if (j.contains("ordine_urti") && io >= nParti)
          u["mobile"] = true; // table edge made by the engine itself (PhysicsEngine::AddCabinetBoundingHitShapes)
       u["tipo"] = ot >= 0 && ot < (int)(sizeof(OT) / sizeof(OT[0])) ? OT[ot] : "altro";
-      u["attivo"] = ho->m_enabled;
+      // 2026-12-18: a flipper collides only when m_flipperMover.m_enabled is set (HitFlipper::HitTest), which comes from
+      // the flipper's Enabled property (Flipper::GetHitShapes); HitObject::m_enabled stays true. Export the one that counts
+      // (AFM DivF has Enabled off in the .vpx: no collision in VPX).
+      u["attivo"] = ot == eFlipper ? static_cast<const HitFlipper*>(ho)->m_flipperMover.m_enabled && ho->m_enabled : ho->m_enabled;
       u["box"] = { ho->m_hitBBox.left, ho->m_hitBBox.top, ho->m_hitBBox.zlow, ho->m_hitBBox.right, ho->m_hitBBox.bottom, ho->m_hitBBox.zhigh };
       u["elasticita"] = ho->m_elasticity;
       u["caduta_elasticita"] = ho->m_elasticityFalloff;
