@@ -73,7 +73,7 @@ def fascia_del_profilo(path: Path) -> float:
 def cornici_dichiarate(info: dict, fascia: float = 0.0) -> tuple[float, float, float, float] | None:
     """Declared rectangle in clip space (x0, x1, y0, y1) after the frame the bake already applied.
 
-    18/12/2026 (TPS, schermo 7" con fascia): with a top band the projection of the bake is P * frame * squeeze
+    18/12/2026 (7" portrait screen with a top band): with a top band the projection of the bake is P * frame * squeeze
     (RenderView.cpp 396-404, squeeze: y' = y * (1 - band) - band). The framing (zoom, move) acts BEFORE the squeeze,
     so the corners are brought back to the area under the band (y = (y' + band) / (1 - band)): there the area is the
     whole -1..1 square and the math below is the same as without band. Before, the band was ignored and the table filled

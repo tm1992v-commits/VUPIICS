@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 TheMelooh. Written for VUPIICS (not upstream Visual Pinball X).
-"""Profilo di esportazione 2D per uno SCHERMO, come lo scrive VUPIICS in Export 2D > Screen & Framing.
+"""2D export profile for a SCREEN, as VUPIICS writes it in Export 2D > Screen & Framing.
 
-Traduzione di `WriteProfile` + `BakeSize` + `IniSet` (src/ui/live/editor/EditorChrome.cpp 187-307) per usarlo da riga
-di comando con esporta_2d.sh (PROFILO=...), senza aprire l'editor. Stessi dispositivi (s_devices, 65-72), stessi
-valori predefiniti di ScreenSetup (82-96) e di LoadScreen (fascia 0,15 quando lo schermo è salvato, 132).
-Vale per TUTTI i tavoli: nessun valore di un tavolo. L'unica cosa per tavolo che si può aggiungere è il percorso di
-PinMAME (--pinmame), che non cambia il disegno.
+Translation of `WriteProfile` + `BakeSize` + `IniSet` (src/ui/live/editor/EditorChrome.cpp 187-307), to use it from the
+command line with esporta_2d.sh (PROFILO=...) without opening the editor. Same devices (s_devices, 65-72), same
+defaults of ScreenSetup (82-96) and LoadScreen (band 0.15 when the screen is saved, 132).
+Valid for ALL tables: no per-table value. The only per-table setting that can be added is the PinMAME path
+(--pinmame), which does not change the drawing.
 
-Uso: profilo_schermo_2d.py --modello cabinet.ini --uscita schermo_7.ini [--dispositivo 5] [--fascia 0.15] [--pinmame DIR]
+Usage: profilo_schermo_2d.py --modello cabinet.ini --uscita schermo_7.ini [--dispositivo 5] [--fascia 0.15]
+       [--pinmame DIR] [--dallalto]
 """
 import argparse
 import math
@@ -27,7 +28,7 @@ MAX_BAKE = 2000  # 75
 
 
 def lround(x: float) -> int:
-    # lroundf: metà lontano da zero
+    # lroundf: half away from zero
     return int(math.floor(x + 0.5)) if x >= 0 else -int(math.floor(-x + 0.5))
 
 
@@ -65,27 +66,27 @@ def ini_set(lines, section, key, value):
 
 
 def num(v: float) -> str:
-    # std::ostringstream << float: 6 cifre significative, senza zeri finali
+    # std::ostringstream << float: 6 significant digits, no trailing zeros
     s = f"{v:.6g}"
     return s
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--modello", required=True, help="profilo modello (VUPIICS usa export2d/cabinet.ini)")
+    ap.add_argument("--modello", required=True, help="template profile (VUPIICS uses export2d/cabinet.ini)")
     ap.add_argument("--uscita", required=True)
     ap.add_argument("--dispositivo", type=int, default=5)
     ap.add_argument("--fascia", type=float, default=0.15)
     ap.add_argument("--pinmame", default="")
-    # --dallalto: vista piatta dall'alto (regola del 16/12 per TPS: l'importatore di TPS accetta solo cotture piatte).
-    # Il modello e' un profilo «editor_dallalto» (BGSet 2, senza autofit della finestra): BGSet e CabinetAutofitMode del
-    # modello restano; l'inquadratura la fa poi esporta_2d.sh (INQUADRA=1, stato_inquadratura.py R21J). Senza --dallalto
-    # si scrive esattamente WriteProfile (BGSet 1 + CabinetAutofitMode 3: vista in prospettiva della finestra).
+    # --dallalto: flat top-down view (the 2D editor TPS imports only flat bakes). The template is an «editor_dallalto»
+    # profile (BGSet 2, no window autofit): its BGSet and CabinetAutofitMode are kept and esporta_2d.sh frames the
+    # table afterwards (INQUADRA=1, stato_inquadratura.py R21J). Without --dallalto the profile is exactly WriteProfile
+    # (BGSet 1 + CabinetAutofitMode 3: perspective view of the window).
     ap.add_argument("--dallalto", action="store_true")
     a = ap.parse_args()
     nome, w, h = DISPOSITIVI[a.dispositivo]
     band = min(max(a.fascia, 0.0), 0.4)
-    # ScreenSetup 82-96 (valori predefiniti)
+    # ScreenSetup 82-96 (defaults)
     zoom, move_x, move_y, viewer_z, tilt, stretch_x, stretch_y = 1.0, 0.0, 0.0, 70.0, 0.0, 1.0, 1.0
     backglass = (True, 0.3, 0.0, 0.4, 0.13)
     score = (False, 0.25, 0.02, 0.5, 0.08)
@@ -121,7 +122,7 @@ def main():
     area("Backglass", "Backglass", backglass)
     area("ScoreView", "ScoreView", score)
     if a.pinmame:
-        # come i profili linux_afm/jp/lotr di prima: plugin PinMAME acceso con la cartella del tavolo
+        # PinMAME plugin enabled with the table folder
         ini_set(lines, "Plugin.PinMAME", "Enable", "1")
         ini_set(lines, "Plugin.PinMAME", "PinMAMEPath", a.pinmame)
     with open(a.uscita, "w", encoding="utf-8", errors="surrogateescape") as f:
