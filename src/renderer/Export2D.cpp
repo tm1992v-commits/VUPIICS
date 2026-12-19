@@ -5880,8 +5880,43 @@ static bool BakeFinal()
          }
          if (ar > 0.0 && W > 0 && H > 0)
          {
-            const double wfrac = 0.60, xfrac = 0.20, yfrac = 0.01; // the band of the original: ~60% of the screen width, at the top
-            const double hfrac = wfrac * ((double)W / (double)H) / ar; // same proportions as the display
+            double wfrac = 0.60, xfrac = 0.20, yfrac = 0.01; // the band of the original: ~60% of the screen width, at the top
+            double hfrac = wfrac * ((double)W / (double)H) / ar; // same proportions as the display
+            // 19/12/2026 (owner, 7" portrait screen): when the table leaves a band at the top AND the backglass is shown in it,
+            // the two go SIDE BY SIDE inside the band (before, the score display was drawn over the middle of the backglass and
+            // hid most of it). Backglass on the left, as high as the band allows and with the proportions chosen for it in
+            // Screen & Framing; score display in the space left on the right, with its own proportions, centered in the band.
+            // The table area below the band is not touched. Without band or without backglass nothing changes.
+            if (band > 0.f && sc.contains("backglass") && sc["backglass"].is_array() && sc["backglass"].size() == 4)
+            {
+               const double m = 0.01; // margin, part of the screen width / height
+               const double bgAr = (double)sc["backglass"][2] * W / std::max(1e-6, (double)sc["backglass"][3] * H); // backglass width / height in pixels
+               const double bandH = (double)band;
+               double bh = std::max(0.0, bandH - 2.0 * m);
+               double bw = bh * H * bgAr / W;
+               if (bw > 0.5 - 2.0 * m) // the backglass never takes more than half of the width
+               {
+                  bw = 0.5 - 2.0 * m;
+                  bh = bw * W / (bgAr * H);
+               }
+               const double bx = m, by = (bandH - bh) * 0.5;
+               const double rx = bx + bw + m, rw = std::max(0.0, 1.0 - m - rx); // space left on the right
+               double sw = rw, sh = sw * ((double)W / (double)H) / ar;
+               if (sh > bandH - 2.0 * m) // too high for the band: the height decides
+               {
+                  sh = std::max(0.0, bandH - 2.0 * m);
+                  sw = sh * ar * ((double)H / (double)W);
+               }
+               if (bh > 0.0 && bw > 0.0 && sw > 0.0 && sh > 0.0)
+               {
+                  sc["backglass"] = { bx, by, bw, bh };
+                  xfrac = rx + (rw - sw) * 0.5;
+                  yfrac = (bandH - sh) * 0.5;
+                  wfrac = sw;
+                  hfrac = sh;
+                  PLOGI << "Export2D: backglass and score display side by side in the top band: backglass x " << bx << " y " << by << " w " << bw << " h " << bh;
+               }
+            }
             sc["punteggio"] = { xfrac, yfrac, wfrac, hfrac };
             PLOGI << "Export2D: live score display in the top band: x " << xfrac << " y " << yfrac << " w " << wfrac << " h " << hfrac << " of the screen";
          }
