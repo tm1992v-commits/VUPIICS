@@ -440,6 +440,42 @@ void Ramp::PhysicSetup(PhysicsEngine* physics, const bool isUI)
    // the legacy rectangle approximation which leaks the ball on steep ramp sections (see below)
    const bool profile109 = physics->GetPhysicProfile() == PhysicProfile::V10_9;
 
+   // External packs (TheMelooh Pinball Studio, "shape_override"): the exact hit shapes of this ramp are given by the
+   // pack (ramp whose walls are clipped at a crossing). Build them in order through the same SetupHitObject.
+   if (!isUI && !m_d.m_shapeOverride.empty())
+   {
+      for (const RampData::ShapeOverride& sh : m_d.m_shapeOverride)
+      {
+         switch (sh.type)
+         {
+         case 'l':
+         {
+            LineSeg* const plineseg = new LineSeg(this, Vertex2D(sh.p[0], sh.p[1]), Vertex2D(sh.p[2], sh.p[3]), sh.zlow, sh.zhigh);
+            SetupHitObject(physics, plineseg, isUI);
+            break;
+         }
+         case 'p':
+            AddJoint2D(physics, Vertex2D(sh.p[0], sh.p[1]), sh.zlow, sh.zhigh, isUI);
+            break;
+         case 'f':
+            AddJoint(physics, Vertex3Ds(sh.p[0], sh.p[1], sh.p[2]), Vertex3Ds(sh.p[3], sh.p[4], sh.p[5]), isUI);
+            break;
+         case 't':
+         {
+            const Vertex3Ds rgv3D[3] = { Vertex3Ds(sh.p[0], sh.p[1], sh.p[2]), Vertex3Ds(sh.p[3], sh.p[4], sh.p[5]), Vertex3Ds(sh.p[6], sh.p[7], sh.p[8]) };
+            HitTriangle* const ph3dpoly = new HitTriangle(this, rgv3D, physics->GetPhysicProfile());
+            if (ph3dpoly->IsDegenerate())
+               delete ph3dpoly;
+            else
+               SetupHitObject(physics, ph3dpoly, isUI);
+            break;
+         }
+         default: break;
+         }
+      }
+      return;
+   }
+
    float *rgheight1;
    int cvertex;
    const Vertex2D *const rgvLocal = GetRampVertex(cvertex, &rgheight1, nullptr, nullptr, nullptr, HIT_SHAPE_DETAIL_LEVEL, true);
@@ -1312,6 +1348,64 @@ void Ramp::Save(IObjectWriter& writer, const bool saveForUndo)
    writer.EndObject();
 }
 
+// External packs (TheMelooh Pinball Studio, field "shape_override"): exact hit shapes of the ramp as
+// "<type>,<numbers>;...": 'l' line segment (x1,y1,x2,y2,zlow,zhigh), 'p' point joint (x,y,zlow,zhigh), 'f' 3D line
+// (x1,y1,z1,x2,y2,z2), 't' triangle (3 vertices). Used for ramps whose walls are clipped at a crossing (the pack
+// carries the clipped walls); normal tables do not have it.
+static void ParseShapeOverride(const string& text, std::vector<RampData::ShapeOverride>& out)
+{
+   out.clear();
+   size_t pos = 0;
+   while (pos < text.size())
+   {
+      size_t end = text.find(';', pos);
+      if (end == string::npos)
+         end = text.size();
+      if (end - pos >= 2 && text[pos + 1] == ',')
+      {
+         RampData::ShapeOverride sh;
+         sh.type = text[pos];
+         const int wanted = (sh.type == 'l') ? 6 : (sh.type == 'p') ? 4 : (sh.type == 'f') ? 6 : (sh.type == 't') ? 9 : 0;
+         if (wanted > 0)
+         {
+            const char* ptr = text.c_str() + pos + 2;
+            float values[9] = {0.f};
+            int n = 0;
+            while (n < wanted && *ptr)
+            {
+               char* fine = nullptr;
+               values[n] = strtof(ptr, &fine);
+               if (fine == ptr)
+                  break;
+               ++n;
+               ptr = fine;
+               if (*ptr == ',' || *ptr == ';')
+                  ++ptr;
+               else
+                  break;
+            }
+            if (n == wanted)
+            {
+               for (int i = 0; i < 9 && i < wanted; ++i)
+                  sh.p[i] = values[i];
+               if (sh.type == 'l')
+               {
+                  sh.zlow = values[4];
+                  sh.zhigh = values[5];
+               }
+               else if (sh.type == 'p')
+               {
+                  sh.zlow = values[2];
+                  sh.zhigh = values[3];
+               }
+               out.push_back(sh);
+            }
+         }
+      }
+      pos = end + 1;
+   }
+}
+
 void Ramp::Load(IObjectReader& reader)
 {
    SetDefaults(false);
@@ -1351,6 +1445,7 @@ void Ramp::Load(IObjectReader& reader)
          case FID(RADY): m_d.m_wireDistanceY = reader.AsFloat(); break;
          case FID(MAPH): m_d.m_szPhysicsMaterial = reader.AsString(); break;
          case FID(OVPH): m_d.m_overwritePhysics = reader.AsBool(); break;
+         case FID(SHOV): ParseShapeOverride(reader.AsString(), m_d.m_shapeOverride); break;
          case FID(PNTS): break; // Empty tag placed before drag point data (unused)
          case FID(DPNT): m_curve.LoadPointToken(reader); break;
          default: LoadSharedEditableField(tag, reader); break;

@@ -435,6 +435,7 @@ static const ankerl::unordered_dense::map<int, FieldMap>& GetFieldMaps()
          { FID(RFCT), "friction" },
          { FID(RSCT), "scatter" },
          { FID(RVIS), "visible" },
+         { FID(SHOV), "shape_override" },
          { FID(THRS), "threshold" },
          { FID(TYPE), "type" },
          { FID(WDBT), "width_bottom" },

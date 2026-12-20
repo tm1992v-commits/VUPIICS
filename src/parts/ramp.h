@@ -36,6 +36,16 @@ public:
    float m_depthBias;      // for determining depth sorting
 
    bool m_imageWalls;
+
+   // External packs (TheMelooh Pinball Studio, field "shape_override"): exact hit shapes of this ramp, used for ramps
+   // whose walls are clipped where another ramp crosses. Empty for normal tables (the ramp shapes are generated).
+   struct ShapeOverride
+   {
+      char type = 0; // 'l' line segment, 'p' point joint (HitLineZ), 'f' 3D line, 't' triangle
+      float p[9] = {0.f};
+      float zlow = 0.f, zhigh = 0.f;
+   };
+   std::vector<ShapeOverride> m_shapeOverride;
 };
 
 class Ramp :

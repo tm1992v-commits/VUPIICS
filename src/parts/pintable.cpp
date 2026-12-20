@@ -5747,6 +5747,11 @@ float PinTable::GetSurfaceHeight(const string& name, float x, float y) const
    if (name.empty())
       return 0.f;
 
+   // External packs (TheMelooh Pinball Studio): a part has no named surface; its base height (VPU) is given directly
+   // as "tps_z=<height>" in the part surface field (drawn tables on raised levels, triggers at ramp height)
+   if (name.starts_with("tps_z="s))
+      return strtof(name.c_str() + 6, nullptr);
+
    for (const auto item : m_vedit)
    {
       const ItemTypeEnum type = item->GetItemType();
