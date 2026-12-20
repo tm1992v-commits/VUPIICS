@@ -13,11 +13,24 @@
 class RenderDevice;
 class RenderTarget;
 class ModelViewProj;
+class PinTable;
 
 namespace Export2D
 {
    // True when VPX_EXPORT2D is set (read once)
    bool IsEnabled();
+
+   // Export of a preset group instead of the whole table (VPX_EXPORT2D_GRUPPO, read once): empty = whole table.
+   // VPX_EXPORT2D_GRAFICA=0 asks for the parts of the group only, with no bake (default: with graphics).
+   const string& GetGroup();
+   bool GroupWithGraphics();
+   // Called at the start of a table session (player.cpp): with a group asked for, writes the group folder
+   // (Export2DGroups::ExportGroup, parts only: the graphics bake of a group is not available yet) and closes the player,
+   // with no bake. Does nothing otherwise.
+   void ExportGroupOnStart(PinTable* table);
+
+   // SHA-256 of a file (hex, lower case); size receives its size in bytes
+   string Sha256File(const std::filesystem::path& path, uint64_t& size);
 
    // Side-by-side measurement for Pinball Editor 2D (VPX_MISURA2D): called after each physics step (logic thread)
    void MeasureStep();

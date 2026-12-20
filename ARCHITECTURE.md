@@ -32,6 +32,8 @@ Enabled by environment variables, read once:
 | `VPX_EXPORT2D_PASSO=<step>` | step: `fondo`, `palette`, `luci`, `pezzi`, `palla`, `tutti`, `misura`, `esporta` |
 | `VPX_EXPORT2D_USCITA=<folder>` | optional destination of the final folder (default `<table>_2d` next to the table) |
 | `VPX_EXPORT2D_LUCI=0` | skip the lights |
+| `VPX_EXPORT2D_GRUPPO=<group>` | export one preset group of parts instead of the whole table: `forma`, `rampe`, `molle`, `mobili`, `luci`, `tutto` (`src/renderer/Export2DGroups.h`) |
+| `VPX_EXPORT2D_GRAFICA=0` | with a group: write only the parts pack, no bake |
 
 Flow of one bake:
 1. `SnapshotFingerprints()` stores a fingerprint of each part and of the script *before* the script runs (timers
@@ -50,6 +52,19 @@ Flow of one bake:
    playfield and memory are estimates (`peso.json` says which).
 5. `misura` + Screen & Framing settings (`Player.Export2DZoom/OffsetX/OffsetY/StretchX/StretchY`,
    `Player.PlayfieldTopBand`, `ScreenPlayerZ`, `ScreenInclination`) fit the table to the target screen.
+
+## 1b. Export2D groups — `src/renderer/Export2DGroups.h/.cpp`
+
+A preset group is a set of part types (the table shape, ramps, plungers, moving parts, lights, everything) exported on
+its own into `<table>_2d/gruppi/<group>/`:
+
+- `tavolo/` — a regular VPZ pack with only those parts and all their fields (`PinTable::SavePartsToJSONPack`, then
+  `PinTable::SaveToJSON` for `table.json` with the table definition of the original table, no script);
+- `pacchetto.json` — the same manifest of the whole-table export (schema 1) with the additive `gruppo` field
+  (`nome`, `con_grafica`, `tavolo_origine`, `pezzi`) and the SHA-256 of every file.
+
+From the command line: `-Export2DGroup <table> [group]` (no window; the group name may come from
+`VPX_EXPORT2D_GRUPPO`). The baked graphics of a group (with `VPX_EXPORT2D_GRAFICA` not 0) are not implemented yet.
 
 ## 2. Play2D — `src/renderer/Play2D.h/.cpp`
 

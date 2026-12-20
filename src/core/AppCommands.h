@@ -142,6 +142,27 @@ private:
 };
 
 
+// Export 2D of a preset group of parts of a table (Export2DGroups.h): writes <table>_2d/gruppi/<group>/ with the VPZ
+// pack of the group and its manifest. Without graphics by default (no window, no bake): the group name is the argument or
+// VPX_EXPORT2D_GRUPPO, VPX_EXPORT2D_GRAFICA=0/1 says whether the graphics of the group are baked too.
+class Export2DGroupCommand : public TableBasedCommand
+{
+public:
+   Export2DGroupCommand(const std::filesystem::path& tableFilename, const string& groupName);
+   ~Export2DGroupCommand() override = default;
+   void Execute() override;
+   int GetExitCode() const override { return m_exitCode; }
+
+   // Written by the export (name of the group folder), empty on failure
+   const std::filesystem::path& GetGroupFolder() const { return m_groupFolder; }
+
+private:
+   const string m_groupName; // empty: the group named by VPX_EXPORT2D_GRUPPO
+   std::filesystem::path m_groupFolder;
+   int m_exitCode = 0;
+};
+
+
 class CommandLineProcessor
 {
 public:

@@ -13,6 +13,7 @@ while VPX physics and table script stay unchanged.
 | Part | Where |
 |---|---|
 | Export2D (bake steps, asset register, final export) | `src/renderer/Export2D.cpp/.h` |
+| Export2D groups (preset groups of parts, pack + manifest, `-Export2DGroup`) | `src/renderer/Export2DGroups.cpp/.h` |
 | Play2D (lightweight 2D player, `Player.Play2DMode = 2`) | `src/renderer/Play2D.cpp/.h` |
 | LiveEdit "Export 2D" menu and Screen & Framing panel | `src/ui/live/editor/EditorChrome.cpp`, `src/ui/live/EditorUI.cpp` |
 | Small hooks in upstream files | listed in ARCHITECTURE.md ("Small hooks in VPX files") |
@@ -31,6 +32,10 @@ while VPX physics and table script stay unchanged.
   on a screen yet). Visible state parts that are completely behind other static parts are listed in `parti_nascoste`.
 - Play2D: about 60 FPS on a Redmi Note 11 (older build); 3D on the same phone about 4.5 FPS.
 - Export 2D menu and Screen & Framing panel in LiveEdit (panel only partly tested by hand).
+- Export 2D of a preset group of parts, without graphics (2026-12-20): `VPX_EXPORT2D_GRUPPO=forma|rampe|molle|mobili|luci|tutto`
+  with `VPX_EXPORT2D_GRAFICA=0`, or `-Export2DGroup <table> [group]` (no window). Writes `<table>_2d/gruppi/<group>/`:
+  the VPZ pack of the group (`tavolo/`, with `table.json` of the original table, no script) and `pacchetto.json` with the
+  additive `gruppo` field. The graphics bake of a group is not implemented yet. Tests: `tests/misc/test-export2d-groups.cpp`.
 - Verified build: Linux Mint 22.3, x86_64, GCC 13.3 (see BUILD.md).
 
 ## What is not verified

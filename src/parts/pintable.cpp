@@ -3278,20 +3278,22 @@ HRESULT PinTable::SavePartsToJSONPack(const std::filesystem::path &path, const v
       feedback.SetProgress(++csaveditems);
    }
 
-   // Asset references are resolved by name: every asset whose name appears in an exported part is included in the pack
+   // Asset references are resolved by name: every asset whose name appears in an exported part is included in the pack.
+   // Names are compared ignoring the case, like the lookups of the table (GetImage, GetMaterial, GetSound, ...), so an
+   // asset referenced with a different case (e.g. image "flipper_left" saved as "flipper_Left") travels with the parts
    ankerl::unordered_dense::set<string> referenced;
    const std::function<void(const nlohmann::ordered_json &)> collectStrings = [&referenced, &collectStrings](const nlohmann::ordered_json &node)
    {
       for (const auto &item : node)
          if (item.is_string())
-            referenced.insert(item.get<string>());
+            referenced.insert(lowerCase(item.get<string>()));
          else if (item.is_object() || item.is_array())
             collectStrings(item);
    };
    for (const nlohmann::ordered_json &doc : partDocs)
       collectStrings(doc);
    for (Material *const mat : m_materials)
-      if (referenced.contains(mat->m_name))
+      if (referenced.contains(lowerCase(mat->m_name)))
       {
          nlohmann::ordered_json doc = BuildPackTableAssetDoc(pack.get(), "materials", "material", [mat](JSONObjectWriter &w) { mat->Save(w, false); });
          if (doc.is_null())
@@ -3305,7 +3307,7 @@ HRESULT PinTable::SavePartsToJSONPack(const std::filesystem::path &path, const v
          feedback.SetProgress(++csaveditems);
       }
    for (RenderProbe *const probe : m_vrenderprobe)
-      if (referenced.contains(probe->GetName()))
+      if (referenced.contains(lowerCase(probe->GetName())))
       {
          nlohmann::ordered_json doc = BuildPackTableAssetDoc(pack.get(), "renderprobes", "renderprobe", [probe](JSONObjectWriter &w) { probe->Save(w, false); });
          if (doc.is_null())
@@ -3318,19 +3320,19 @@ HRESULT PinTable::SavePartsToJSONPack(const std::filesystem::path &path, const v
          pack->AddTextFile(file, doc.dump(2));
       }
    for (const Texture *const tex : m_vimage)
-      if (referenced.contains(tex->m_name))
+      if (referenced.contains(lowerCase(tex->m_name)))
       {
          WritePackImage(*pack, pool, tex);
          feedback.SetProgress(++csaveditems);
       }
    for (const VPX::Sound *const pps : m_vsound)
-      if (referenced.contains(pps->GetName()))
+      if (referenced.contains(lowerCase(pps->GetName())))
       {
          WritePackSound(*pack, pool, pps);
          feedback.SetProgress(++csaveditems);
       }
    for (const PinFont *const font : m_vfont)
-      if (referenced.contains(font->m_name))
+      if (referenced.contains(lowerCase(font->m_name)))
       {
          WritePackFont(*pack, pool, font);
          feedback.SetProgress(++csaveditems);

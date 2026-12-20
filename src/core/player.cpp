@@ -515,6 +515,7 @@ void Player::InitTableSession(const bool isInitial)
       m_loadProgress->SetProgress("Starting Table Session..."s, 0.f);
 
    Export2D::SnapshotFingerprints(m_ptable); // asset register of the 2D export: the table as in the file
+   Export2D::ExportGroupOnStart(m_ptable); // Export 2D of a group without graphics (VPX_EXPORT2D_GRUPPO, VPX_EXPORT2D_GRAFICA=0)
    PLOGI << "Compiling script"; // For profiling
 
    // make sure the load directory is the active directory

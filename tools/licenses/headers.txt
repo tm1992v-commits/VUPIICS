@@ -387,6 +387,10 @@ src/renderer/Export2D.cpp	license:GPLv3+
 src/renderer/Export2D.cpp	TheMelooh
 src/renderer/Export2D.h	license:GPLv3+
 src/renderer/Export2D.h	TheMelooh
+src/renderer/Export2DGroups.cpp	license:GPLv3+
+src/renderer/Export2DGroups.cpp	TheMelooh
+src/renderer/Export2DGroups.h	license:GPLv3+
+src/renderer/Export2DGroups.h	TheMelooh
 src/renderer/Export2DProps.inc	license:GPLv3+
 src/renderer/Export2DWeight.h	license:GPLv3+
 src/renderer/Export2DWeight.h	TheMelooh
@@ -929,6 +933,8 @@ tests/input/test-sensormapping.cpp	license:GPLv3+
 tests/misc/test-collection.cpp	license:GPLv3+
 tests/misc/test-color.cpp	license:GPLv3+
 tests/misc/test-envmap-precalc.cpp	license:GPLv3+
+tests/misc/test-export2d-groups.cpp	license:GPLv3+
+tests/misc/test-export2d-groups.cpp	TheMelooh
 tests/misc/test-export2d-weight.cpp	license:GPLv3+
 tests/misc/test-export2d-weight.cpp	TheMelooh
 tests/misc/test-material.cpp	license:GPLv3+

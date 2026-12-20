@@ -5,6 +5,7 @@
 #include "core/stdafx.h"
 #include "renderer/RenderView.h"
 #include "Export2D.h"
+#include "Export2DGroups.h"
 #include "Play2DFormat.h"
 #include "Export2DWeight.h"
 #include "core/vpversion.h"
@@ -59,6 +60,11 @@ static int s_enabled = -1; // -1 unknown, 0 off, 1 on
 // Step of the baking (VPX_EXPORT2D_PASSO): fondo, palette, luci, pezzi, palla, tutti (the five in a row) or esporta (only
 // checks the asset register against the table and says which steps must be redone)
 static string s_passo = "tutti"s;
+// Group of the export (VPX_EXPORT2D_GRUPPO): empty = the whole table, else one of the preset groups of Export2DGroups.h.
+// VPX_EXPORT2D_GRAFICA=0 exports the parts of the group only, with no bake at all (default: with graphics).
+static int s_gruppo = -1; // -1 unknown, 0 whole table, 1 group
+static string s_gruppoNome;
+static int s_grafica = -1; // -1 unknown, 0 without graphics, 1 with graphics
 static const char* const PASSI[] = { "fondo", "palette", "luci", "pezzi", "palla" };
 static bool Passo(const string& p) { return s_passo == p || (s_passo == "tutti" && p != "esporta"); }
 static bool IsMover(const string& kind) { return kind == "spinner" || kind == "cancello"; } // parts with a physical angle
@@ -116,6 +122,58 @@ const std::filesystem::path& GetOutputFolder()
 {
    IsEnabled();
    return s_folder;
+}
+
+const string& GetGroup()
+{
+   if (s_gruppo < 0)
+   {
+      s_gruppo = 0;
+      if (const char* const v = std::getenv("VPX_EXPORT2D_GRUPPO"); v && *v)
+      {
+         s_gruppoNome = v;
+         s_gruppo = 1;
+         PLOGI << "Export2D: group export requested: " << s_gruppoNome;
+      }
+   }
+   return s_gruppoNome;
+}
+
+bool GroupWithGraphics()
+{
+   if (s_grafica < 0)
+   {
+      const char* const v = std::getenv("VPX_EXPORT2D_GRAFICA"); // 0 = without graphics; anything else (or unset) = with graphics
+      s_grafica = (v && *v && string(v) == "0") ? 0 : 1;
+   }
+   return s_grafica == 1;
+}
+
+// Export 2D of a group without graphics (VPX_EXPORT2D_GRUPPO + VPX_EXPORT2D_GRAFICA=0): the pack of the group is written
+// here, at the start of the table session, and the player closes at once: no bake, no images. A whole table export, or a
+// group with graphics, goes on as usual (the bake).
+void ExportGroupOnStart(PinTable* table)
+{
+   if (!IsEnabled() || table == nullptr || GetGroup().empty())
+      return;
+   if (GroupWithGraphics())
+   {
+      // Baking the graphics of a group is not available yet: nothing is baked (not even the whole table) and the run ends
+      PLOGE << "Export2D: the graphics of group '" << GetGroup() << "' are not available yet: set VPX_EXPORT2D_GRAFICA=0 to export the parts of the group only";
+      s_enabled = 0;
+      if (g_pplayer)
+         g_pplayer->SetCloseState(Player::CloseState::CS_CLOSE_APP);
+      return;
+   }
+   PinTable* const design = table->m_liveBaseTable ? table->m_liveBaseTable : table;
+   const std::filesystem::path folder = Export2DGroups::GroupFolder(design->m_filename, GetGroup());
+   const Export2DGroups::ExportResult result = Export2DGroups::ExportGroup(design, GetGroup(), folder, false);
+   if (!result.ok)
+      PLOGE << "Export2D: group '" << GetGroup() << "' NOT exported: " << result.error;
+   // Nothing more is baked in this run: the export is off (no static prepass captured, no sprite jobs, no work folder)
+   s_enabled = 0;
+   if (g_pplayer)
+      g_pplayer->SetCloseState(Player::CloseState::CS_CLOSE_APP);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -3137,10 +3195,7 @@ static bool CheckRegister()
 
 static std::filesystem::path FinalFolder()
 {
-   if (const char* const v = std::getenv("VPX_EXPORT2D_USCITA"); v && *v)
-      return std::filesystem::path(v);
-   const std::filesystem::path t = DesignTable()->m_filename;
-   return t.parent_path() / (t.stem().string() + "_2d");
+   return Export2DGroups::FinalFolder(DesignTable()->m_filename);
 }
 
 static bool ReadBinary(const std::filesystem::path& p, std::vector<uint8_t>& out, size_t expected)
@@ -3754,7 +3809,7 @@ static bool BallFrameWhole(const nlohmann::json& list, int w, int h)
 // Package manifest (pacchetto.json, 2026-11-29, Pinball Editor 2D BAKE_PACKAGE_FORMAT.md version 1): size and SHA-256 of
 // every file of the final folder, so the plugin checks the bake before importing it. SHA-256 written here from the
 // FIPS 180-4 description (no library needed).
-static string Sha256File(const std::filesystem::path& p, uint64_t& size)
+string Sha256File(const std::filesystem::path& p, uint64_t& size)
 {
    static const uint32_t K[64] = { 0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98,
       0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc,
@@ -3915,35 +3970,9 @@ static bool WriteTablePack(const std::filesystem::path& out)
 
 static bool WriteManifest(const std::filesystem::path& out)
 {
-   nlohmann::json files = nlohmann::json::object();
-   std::error_code ec;
-   // every file of the package, also in sub folders (tavolo/...): the key is the path relative to the package with '/'
-   for (const auto& de : std::filesystem::recursive_directory_iterator(out, ec))
-   {
-      if (!de.is_regular_file() || de.path() == out / "pacchetto.json")
-         continue;
-      uint64_t size = 0;
-      const string sha = Sha256File(de.path(), size);
-      files[PathToUTF8(de.path().lexically_relative(out).generic_string())] = { { "byte", size }, { "sha256", sha } };
-   }
-   char when[32];
-   const std::time_t now = std::time(nullptr);
-   std::strftime(when, sizeof(when), "%Y-%m-%dT%H:%M:%SZ", std::gmtime(&now));
-   nlohmann::json m;
-   m["schema"] = "pinball-editor-2d/bake";
-   m["versione_schema"] = 1;
-   m["creato"] = when;
-   const char* const mem = std::getenv("VPX_EXPORT2D_MEMORIA_MB");
-   // only the table file name and the program version: never a path of the PC
-   m["origine"] = { { "programma", "VPX (export 2D)" }, { "versione", VP_VERSION_STRING_POINTS_FULL }, { "profilo", mem && *mem ? string("memoria ") + mem + " MB" : string("predefinito") },
-      { "tavolo", g_pplayer ? PathToUTF8(std::filesystem::path(g_pplayer->m_ptable->m_filename).filename()) : string() } };
-   // the original table in the open VPX pack format (sub folder, see WriteTablePack); additive, so schema version 1 stays
-   m["tavolo"] = "tavolo";
-   m["file"] = files;
-   std::ofstream f(out / "pacchetto.json", std::ios::trunc);
-   f << m.dump(2) << "\n";
-   PLOGI << "Export2D: manifest pacchetto.json with " << files.size() << " files";
-   return (bool)f;
+   // only the table file name, never a path of the PC
+   const string originTable = g_pplayer ? PathToUTF8(std::filesystem::path(g_pplayer->m_ptable->m_filename).filename()) : string();
+   return Export2DGroups::WritePackageManifest(out, originTable, nullptr);
 }
 
 // Table weight summary (PERF-007b, 2026-12-02): same counts and text as the CHECK of the Pinball Editor 2D, see Export2DWeight.h.
