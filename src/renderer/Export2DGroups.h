@@ -17,6 +17,7 @@
 #include "core/ieditable.h"
 
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -24,13 +25,14 @@ class PinTable;
 
 namespace Export2DGroups
 {
-   // A preset group: its name (key and folder name of the exported group), a short text for a menu, and the part types
-   // it holds. "tutto" (everything) holds every part type but the ones a group never takes: timers, the ball and the
-   // part groups (a part group travels with its parts, see Parts()).
+   // A preset group: its name (key and folder name of the exported group), a short title and a one line explanation
+   // for the menu/panel, and the part types it holds. "tutto" (everything) holds every part type but the ones a group
+   // never takes: timers, the ball and the part groups (a part group travels with its parts, see Parts()).
    struct Group
    {
       string name;
-      string title;
+      string title;       // short name for the menu/panel (English, simple)
+      string description; // one line explanation for the menu/panel (English, simple)
       vector<ItemTypeEnum> types;
       bool everything = false; // true for the group holding every part type
    };
@@ -99,8 +101,51 @@ namespace Export2DGroups
    // folder as final folder. The options of the current command line that choose the settings and the view (-PrefPath,
    // -Ini, -TableIni) are passed on, so the group is framed like the table it comes from. The work folder is written
    // again from scratch. Returns false and sets error when a run fails or the group folder is not complete.
-   bool BakeGroup(const std::filesystem::path& tableFile, const string& groupName, const std::filesystem::path& groupFolder, string& error);
+   // bakeOptions: empty = the options of the current command line (-PrefPath, -Ini, -TableIni); otherwise these
+   // options are passed to the bake runs instead (the editor panel passes the flat top-down profile of the whole table
+   // export for the Pinball Editor 2D).
+   bool BakeGroup(const std::filesystem::path& tableFile, const string& groupName, const std::filesystem::path& groupFolder, string& error,
+      const std::vector<std::string>& bakeOptions = {});
    // The export of a group with graphics: ExportGroup (manifest "con_grafica": true) then BakeGroup. When the bake
    // fails the group folder is removed (no half-written group) and result.ok is false.
-   ExportResult ExportGroupWithGraphics(PinTable* table, const string& groupName, const std::filesystem::path& groupFolder);
+   // bakeOptions: options of the bake runs (as -PrefPath, -Ini, ...); empty = the options of the current command line.
+   // The editor panel passes the profile generated from the saved Screen & Framing settings with the flat top-down view
+   // of the whole table export for the Pinball Editor 2D, so the Pinball Editor 2D reads the group bake.
+   ExportResult ExportGroupWithGraphics(PinTable* table, const string& groupName, const std::filesystem::path& groupFolder,
+      const std::vector<std::string>& bakeOptions = {});
+
+   // ---- "Convert to 2D" panel of the live editor ----
+   // The panel chooses a preset group of the catalog and whether the graphics of the group are baked too. The choice
+   // and the action live here, away from the drawing code, so the test checks them without a window.
+   struct ConvertChoice
+   {
+      string groupName = "tutto"; // the whole table by default
+      bool withGraphics = true;   // with the graphics bake by default
+   };
+
+   // What the Convert button will do: the group and where it is written, or why the choice can not run
+   struct ConvertPlan
+   {
+      bool ok = false;
+      string error;
+      string groupName; // catalog name of the group (same case as the catalog)
+      bool withGraphics = false;
+      std::filesystem::path folder; // <final folder>/gruppi/<group>
+   };
+   // Checks the choice (known group, table file present) and tells the folder of the group
+   ConvertPlan PlanConvertTo2D(const std::filesystem::path& tableFile, const ConvertChoice& choice);
+
+   // The two functions the Convert button may call: ExportGroup (without graphics) and ExportGroupWithGraphics (with
+   // graphics). Given to RunConvertTo2D as parameters so a test sees which one is called and with which values, without
+   // starting the bake processes.
+   struct ConvertTo2DFunctions
+   {
+      std::function<ExportResult(PinTable*, const string&, const std::filesystem::path&, bool)> exportGroup;
+      std::function<ExportResult(PinTable*, const string&, const std::filesystem::path&, const std::vector<std::string>&)> exportWithGraphics;
+   };
+   // The real functions used by the editor panel
+   ConvertTo2DFunctions DefaultConvertTo2DFunctions();
+   // Runs the choice of the panel on the open table: with graphics -> exportWithGraphics (the same function of the
+   // -Export2DGroup command line), without graphics -> exportGroup. The folder is GroupFolder(table name, group).
+   ExportResult RunConvertTo2D(PinTable* table, const ConvertChoice& choice, const std::vector<std::string>& bakeOptions, const ConvertTo2DFunctions& functions);
 }

@@ -540,3 +540,156 @@ TEST_CASE("Export 2D groups: with graphics, the manifest the bake keeps and the 
    std::filesystem::remove_all(dir, ec);
    table->Release();
 }
+
+TEST_CASE("Export 2D groups: the Convert to 2D panel logic")
+{
+   // The defaults of the Convert to 2D panel: the whole table, with graphics
+   Export2DGroups::ConvertChoice defaults;
+   CHECK(defaults.groupName == "tutto");
+   CHECK(defaults.withGraphics == true);
+
+   // The catalog read by the panel with no table open: every group has a short title and one line of explanation
+   const vector<string> names = Export2DGroups::Names();
+   REQUIRE(Export2DGroups::Catalog().size() == names.size());
+   for (size_t i = 0; i < names.size(); i++)
+   {
+      const Export2DGroups::Group& group = Export2DGroups::Catalog()[i];
+      INFO("group ", group.name);
+      CHECK(group.name == names[i]);
+      CHECK(!group.title.empty());
+      CHECK(group.title.find('\n') == string::npos);
+      CHECK(!group.description.empty());
+      CHECK(group.description.find('\n') == string::npos);
+      CHECK(Export2DGroups::Find(group.name) == &group);
+   }
+
+   // What the button plans: the catalog group, the graphics flag and the folder <table>_2d/gruppi/<group>
+   const std::filesystem::path tableFile = std::filesystem::path("/tmp/tabelle di prova") / "sintetico.vpz";
+   Export2DGroups::ConvertChoice choice { "luci", false };
+   Export2DGroups::ConvertPlan plan = Export2DGroups::PlanConvertTo2D(tableFile, choice);
+   CHECK(plan.ok);
+   CHECK(plan.error.empty());
+   CHECK(plan.groupName == "luci");
+   CHECK(plan.withGraphics == false);
+   CHECK(plan.folder == Export2DGroups::GroupFolder(tableFile, "luci"));
+   CHECK(plan.folder == std::filesystem::path("/tmp/tabelle di prova") / "sintetico_2d" / "gruppi" / "luci");
+   choice.groupName = "LUCI"; // found whatever the case, the catalog name is used
+   plan = Export2DGroups::PlanConvertTo2D(tableFile, choice);
+   CHECK(plan.ok);
+   CHECK(plan.groupName == "luci");
+   plan = Export2DGroups::PlanConvertTo2D(tableFile, { "boh", true });
+   CHECK(!plan.ok);
+   CHECK(plan.error.find("unknown group") != string::npos);
+   plan = Export2DGroups::PlanConvertTo2D(std::filesystem::path(), { "tutto", true });
+   CHECK(!plan.ok);
+   CHECK(plan.error.find("save it first") != string::npos);
+
+   // Which function the button calls and with which values: the two functions are stand-ins here, so no bake runs
+   CComObject<PinTable>* const table = BuildTestTable();
+   struct Call
+   {
+      bool called = false;
+      PinTable* table = nullptr;
+      string group;
+      std::filesystem::path folder;
+      bool withGraphics = false;
+      vector<string> bakeOptions;
+   };
+   Call plain, baked;
+   Export2DGroups::ConvertTo2DFunctions standIns;
+   standIns.exportGroup = [&plain](PinTable* t, const string& group, const std::filesystem::path& folder, const bool withGraphics)
+   {
+      plain = { true, t, group, folder, withGraphics, {} };
+      Export2DGroups::ExportResult result;
+      result.ok = true;
+      result.folder = folder;
+      result.parts = { "P1", "P2" };
+      return result;
+   };
+   standIns.exportWithGraphics = [&baked](PinTable* t, const string& group, const std::filesystem::path& folder, const vector<string>& bakeOptions)
+   {
+      baked = { true, t, group, folder, true, bakeOptions };
+      Export2DGroups::ExportResult result;
+      result.ok = true;
+      result.folder = folder;
+      result.parts = { "L1" };
+      return result;
+   };
+
+   // Without graphics: ExportGroup(table, group, folder, false)
+   plain = Call();
+   baked = Call();
+   Export2DGroups::ExportResult result = Export2DGroups::RunConvertTo2D(table, { "rampe", false }, {}, standIns);
+   CHECK(result.ok);
+   CHECK(result.folder == Export2DGroups::GroupFolder(table->m_filename, "rampe"));
+   CHECK(result.parts == vector<string> { "P1", "P2" });
+   REQUIRE(plain.called);
+   CHECK(!baked.called);
+   CHECK(plain.table == table);
+   CHECK(plain.group == "rampe");
+   CHECK(plain.folder == Export2DGroups::GroupFolder(table->m_filename, "rampe"));
+   CHECK(plain.withGraphics == false);
+
+   // With graphics (the default choice): ExportGroupWithGraphics(table, group, folder, bakeOptions), same values
+   plain = Call();
+   baked = Call();
+   const vector<string> options = { "-PrefPath"s, "/programma/export2d/"s, "-Ini"s, "/tavolo_2d_lavoro/schermo_2d.ini"s };
+   result = Export2DGroups::RunConvertTo2D(table, defaults, options, standIns);
+   CHECK(result.ok);
+   CHECK(result.folder == Export2DGroups::GroupFolder(table->m_filename, "tutto"));
+   REQUIRE(baked.called);
+   CHECK(!plain.called);
+   CHECK(baked.table == table);
+   CHECK(baked.group == "tutto");
+   CHECK(baked.folder == Export2DGroups::GroupFolder(table->m_filename, "tutto"));
+   CHECK(baked.bakeOptions == options);
+
+   // Unknown group or no table: an error, no function called
+   plain = Call();
+   baked = Call();
+   result = Export2DGroups::RunConvertTo2D(table, { "boh", true }, options, standIns);
+   CHECK(!result.ok);
+   CHECK(result.error.find("unknown group") != string::npos);
+   CHECK(!plain.called);
+   CHECK(!baked.called);
+   result = Export2DGroups::RunConvertTo2D(nullptr, defaults, options, standIns);
+   CHECK(!result.ok);
+   CHECK(result.error == "no table");
+   CHECK(!plain.called);
+   CHECK(!baked.called);
+   table->Release();
+
+   // The real functions of the panel: without graphics the group folder is written by ExportGroup (no bake processes)
+   std::error_code ec;
+   const std::filesystem::path dir = GroupsTmpDir("gruppi-pannello");
+   const std::filesystem::path savedTable = dir / "sintetico.vpz";
+   {
+      CComObject<PinTable>* const source = BuildTestTable();
+      TestFileFeedback feedback;
+      REQUIRE(SUCCEEDED(source->SaveToJSON(savedTable, feedback)));
+      source->Release();
+   }
+   CComObject<PinTable>* loaded;
+   CComObject<PinTable>::CreateInstance(&loaded);
+   loaded->AddRef();
+   {
+      TestFileFeedback feedback;
+      REQUIRE(SUCCEEDED(loaded->LoadGameFromFilename(savedTable, feedback)));
+   }
+   result = Export2DGroups::RunConvertTo2D(loaded, { "molle", false }, {}, Export2DGroups::DefaultConvertTo2DFunctions());
+   CHECK(result.ok);
+   const std::filesystem::path groupFolder = dir / "sintetico_2d" / "gruppi" / "molle";
+   CHECK(result.folder == groupFolder);
+   CHECK(!result.parts.empty());
+   CHECK(std::filesystem::exists(groupFolder / "tavolo" / "table.json"));
+   CHECK(std::filesystem::exists(groupFolder / "pacchetto.json"));
+   CHECK(!std::filesystem::exists(groupFolder / "fondo.png"));
+   CHECK(!std::filesystem::exists(groupFolder / "play2d.json"));
+   const nlohmann::json manifest = nlohmann::json::parse(ReadText(groupFolder / "pacchetto.json"));
+   REQUIRE(manifest.contains("gruppo"));
+   CHECK(manifest["gruppo"]["nome"].get<string>() == "molle");
+   CHECK(manifest["gruppo"]["con_grafica"].get<bool>() == false);
+   CHECK(manifest["gruppo"]["tavolo_origine"].get<string>() == "sintetico.vpz");
+   loaded->Release();
+   std::filesystem::remove_all(dir, ec);
+}

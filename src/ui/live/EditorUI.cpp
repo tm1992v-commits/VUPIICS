@@ -137,6 +137,7 @@ void EditorUI::ToggleSnapping()
 EditorUI::~EditorUI()
 {
    // The table outlives the editor (Player deletes the UI first)
+   ReleaseExport2DResources(); // the color sample of the Export 2D window holds a texture of the render device
    m_fileOp.reset(); // Wait for a file operation in progress, its result being discarded with the session
    RestorePartsVisibility();
    SaveAreaLayoutSettings(); // Persist the layout and the view setups for the next session

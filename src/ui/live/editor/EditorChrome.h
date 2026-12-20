@@ -9,6 +9,10 @@ namespace VPX::EditorUI
 
 class EditorUI;
 
+// Releases the GPU resources kept by the Export 2D window (the color sample of the Screen & Framing panel). Called
+// when the editor UI is destroyed, before the render device goes away.
+void ReleaseExport2DResources();
+
 // Top and bottom chrome of the editor: the main menubar and the status bar. Per-view
 // controls and status overlays live in each area (Blender): camera & gizmo status is
 // drawn by ViewportPane::RenderStatusOverlay, the context helper hints of the status

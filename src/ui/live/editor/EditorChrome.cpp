@@ -12,6 +12,7 @@
 
 #include "core/player.h"
 #include "ui/EditorClipboard.h"
+#include "ui/VPXFileFeedback.h" // Export 2D menu: loading the saved table in the Convert to 2D worker
 #include "ui/live/EditorUI.h"
 #include "ui/live/ImGuiHelpers.h"
 #include "ui/live/LiveUI.h"
@@ -20,6 +21,7 @@
 #include "parts/light.h" // Light States submenu (light state update)
 #include "core/VPApp.h" // Export 2D menu: application folder
 #include "renderer/Export2D.h" // Export 2D menu: color sample of the baked table
+#include "renderer/Export2DGroups.h" // Export 2D menu: "Convert to 2D" section (groups of parts)
 #include "renderer/Sampler.h"
 #include "renderer/Texture.h"
 
@@ -231,7 +233,12 @@ static void IniSet(vector<string>& lines, const string& section, const string& k
 }
 
 // Export profile of this table: the shared profile + the Screen & Framing values. 'preview' = bigger window to look at
-static std::filesystem::path WriteProfile(const std::filesystem::path& tablePath, const ScreenSetup& ss, const std::filesystem::path& templ, bool preview)
+// flatTopDown: the flat top-down view of the whole table export for the Pinball Editor 2D (full single screen mode, no
+// window autofit, legacy view without inclination/layback/perspective: the same view keys the whole table export
+// script writes in its view file). The Pinball Editor 2D reads only flat top-down bakes.
+// fileName: name of the profile in the work folder (empty = schermo_2d.ini / schermo_2d_anteprima.ini)
+static std::filesystem::path WriteProfile(const std::filesystem::path& tablePath, const ScreenSetup& ss, const std::filesystem::path& templ, bool preview,
+   const bool flatTopDown = false, const string& fileName = string())
 {
    vector<string> lines;
    {
@@ -269,6 +276,28 @@ static std::filesystem::path WriteProfile(const std::filesystem::path& tablePath
    IniSet(lines, "Player", "ScreenInclination", num(ss.tilt));
    IniSet(lines, "Player", "Export2DStretchX", num(ss.stretchX));
    IniSet(lines, "Player", "Export2DStretchY", num(ss.stretchY));
+   if (flatTopDown)
+   {
+      IniSet(lines, "Player", "BGSet", "2");
+      IniSet(lines, "Player", "CabinetAutofitMode", "0");
+      for (const char* const mode : { "DT", "FSS" })
+      {
+         const string prefix = "View"s + mode;
+         IniSet(lines, "TableOverride", prefix + "Mode", "0");
+         IniSet(lines, "TableOverride", prefix + "LookAt", "0");
+         IniSet(lines, "TableOverride", prefix + "FOV", "1");
+         IniSet(lines, "TableOverride", prefix + "Layback", "0");
+         IniSet(lines, "TableOverride", prefix + "Rotation", "0");
+         IniSet(lines, "TableOverride", prefix + "ScaleX", "1");
+         IniSet(lines, "TableOverride", prefix + "ScaleY", "1");
+         IniSet(lines, "TableOverride", prefix + "ScaleZ", "1");
+         IniSet(lines, "TableOverride", prefix + "PlayerX", "0");
+         IniSet(lines, "TableOverride", prefix + "PlayerY", "0");
+         IniSet(lines, "TableOverride", prefix + "PlayerZ", "0");
+         IniSet(lines, "TableOverride", prefix + "HOfs", "0");
+         IniSet(lines, "TableOverride", prefix + "VOfs", "0");
+      }
+   }
    // Brightness: VPX camera exposure, applied after the scene (tonemap pass) so the baked HDR colors do not include it:
    // only the preview uses it. The preview also forces AgX, as the color sample of the panel does (TonemapColorSample).
    // The bake steps and the final export keep the tonemapper and the exposure of the table, as the 3D game (R16F)
@@ -287,7 +316,7 @@ static std::filesystem::path WriteProfile(const std::filesystem::path& tablePath
    };
    area("Backglass", "Backglass", ss.backglass);
    area("ScoreView", "ScoreView", ss.score);
-   const std::filesystem::path out = WorkFolder(tablePath) / (preview ? "schermo_2d_anteprima.ini" : "schermo_2d.ini");
+   const std::filesystem::path out = WorkFolder(tablePath) / (fileName.empty() ? (preview ? "schermo_2d_anteprima.ini"s : "schermo_2d.ini"s) : fileName);
    std::error_code ec;
    std::filesystem::create_directories(out.parent_path(), ec);
    std::ofstream f(out, std::ios::trunc);
@@ -299,6 +328,13 @@ static std::filesystem::path WriteProfile(const std::filesystem::path& tablePath
 
 static bool s_showScreen = false;
 static string s_panelRequest; // step asked by the panel ('anteprima' or 'misura'): EditorChrome saves the table, then launches it
+// "Convert to 2D" section: the group and the graphics flag on screen (default: whole table with graphics), the values of
+// the request that is waiting for the table save, and whether the button was pressed. The conversion itself runs in a
+// worker thread (LaunchConvert).
+static Export2DGroups::ConvertChoice s_convert;
+static Export2DGroups::ConvertChoice s_convertRun;
+static bool s_convertRequested = false;
+static std::atomic<bool> s_convertDone { false }; // a conversion ended: the test hook may close the program
 static std::atomic<bool> s_measureDone { false };
 static std::filesystem::path s_screenTable;
 static ScreenSetup s_ss;      // values on screen (applied at once to the drawing, the preview and the fit)
@@ -434,16 +470,20 @@ static void DrawLayout(const ScreenSetup& ss, float maxW, float maxH)
 // Folder of the color sample: a quick bake of the static table only, kept apart from the real bake ('campione')
 static std::filesystem::path SampleFolder(const std::filesystem::path& tablePath) { return WorkFolder(tablePath) / "campione"; }
 
+// Color sample state of the Screen & Framing panel. At namespace scope (not function local statics) so the GPU sampler
+// can be released while the render device is still alive (ReleaseResources below, called when the editor UI is
+// destroyed): a sampler outliving the render device crashed at exit after the color sample had been shown.
+static std::filesystem::path s_sampleFrom;
+static std::filesystem::file_time_type s_sampleTime;
+static std::vector<float> s_sampleHdr;
+static int s_sampleW = 0, s_sampleH = 0;
+static std::shared_ptr<Sampler> s_sampleSampler;
+static float s_sampleB = -1.f, s_sampleC = -1.f, s_sampleS = -1.f;
+
 // Color sample: the static table (the real bake, or the quick sample bake when newer) with brightness, contrast and
 // saturation, as the export makes them. Made again at once when a slider moves (small image)
 static void ColorSample(const std::filesystem::path& tablePath, const ScreenSetup& ss, float maxW, float maxH)
 {
-   static std::filesystem::path loadedFrom;
-   static std::filesystem::file_time_type loadedTime;
-   static std::vector<float> hdr;
-   static int w = 0, h = 0;
-   static std::shared_ptr<Sampler> sampler;
-   static float lastB = -1.f, lastC = -1.f, lastS = -1.f;
    std::error_code e1, e2;
    const std::filesystem::path work = WorkFolder(tablePath), sample = SampleFolder(tablePath);
    // fondo.json is written last by the bake step (after the colors): a complete bake has it
@@ -452,43 +492,43 @@ static void ColorSample(const std::filesystem::path& tablePath, const ScreenSetu
    if (e1 && e2)
    {
       ImGui::TextDisabled("Color sample: being made...");
-      sampler.reset();
-      loadedFrom.clear();
+      s_sampleSampler.reset();
+      s_sampleFrom.clear();
       return;
    }
    const bool useSample = e1 || (!e2 && tSample > tWork);
    const std::filesystem::path from = useSample ? sample : work;
    const auto t = useSample ? tSample : tWork;
-   if (loadedFrom != from || loadedTime != t)
+   if (s_sampleFrom != from || s_sampleTime != t)
    {
-      loadedFrom = from;
-      loadedTime = t;
-      Export2D::LoadColorSample(from, 400, hdr, w, h);
-      sampler.reset();
+      s_sampleFrom = from;
+      s_sampleTime = t;
+      Export2D::LoadColorSample(from, 400, s_sampleHdr, s_sampleW, s_sampleH);
+      s_sampleSampler.reset();
    }
-   if (hdr.empty() || !g_pplayer)
+   if (s_sampleHdr.empty() || !g_pplayer)
       return;
-   if (!sampler || lastB != ss.brightness || lastC != ss.contrast || lastS != ss.saturation)
+   if (!s_sampleSampler || s_sampleB != ss.brightness || s_sampleC != ss.contrast || s_sampleS != ss.saturation)
    {
       std::vector<uint8_t> rgba;
-      Export2D::TonemapColorSample(hdr, ss.brightness, ss.contrast, ss.saturation, rgba);
-      auto tex = BaseTexture::Create(w, h, BaseTexture::SRGBA);
+      Export2D::TonemapColorSample(s_sampleHdr, ss.brightness, ss.contrast, ss.saturation, rgba);
+      auto tex = BaseTexture::Create(s_sampleW, s_sampleH, BaseTexture::SRGBA);
       if (!tex)
          return;
       memcpy(tex->data(), rgba.data(), rgba.size());
-      sampler = std::make_shared<Sampler>(g_pplayer->m_renderer->m_renderDevice, "Export2DColorSample"s, tex, false);
-      lastB = ss.brightness;
-      lastC = ss.contrast;
-      lastS = ss.saturation;
+      s_sampleSampler = std::make_shared<Sampler>(g_pplayer->m_renderer->m_renderDevice, "Export2DColorSample"s, tex, false);
+      s_sampleB = ss.brightness;
+      s_sampleC = ss.contrast;
+      s_sampleS = ss.saturation;
    }
-   float dispH = maxH, dispW = dispH * (float)w / (float)std::max(1, h);
+   float dispH = maxH, dispW = dispH * (float)s_sampleW / (float)std::max(1, s_sampleH);
    if (dispW > maxW)
    {
       dispW = maxW;
-      dispH = dispW * (float)h / (float)std::max(1, w);
+      dispH = dispW * (float)s_sampleH / (float)std::max(1, s_sampleW);
    }
    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.f, (ImGui::GetContentRegionAvail().x - dispW) * 0.5f));
-   ImGui::Image(ImTextureRef(sampler), ImVec2(dispW, dispH));
+   ImGui::Image(ImTextureRef(s_sampleSampler), ImVec2(dispW, dispH));
 }
 
 // Group of settings that can be closed: arrow down = open (content shown), arrow up = closed. Kept open or closed
@@ -529,7 +569,7 @@ static void RenderScreenPanel(PinTable* table)
    }
    wasShown = s_showScreen;
    ImGui::SetNextWindowSize(ImVec2(900.f, std::min(900.f, ImGui::GetMainViewport()->WorkSize.y - 40.f)), ImGuiCond_FirstUseEver);
-   if (!ImGui::Begin("Screen and Framing (2D export)", &s_showScreen))
+   if (!ImGui::Begin("Export 2D", &s_showScreen))
    {
       ImGui::End();
       return;
@@ -579,12 +619,63 @@ static void RenderScreenPanel(PinTable* table)
       s_saveAfterFit = false;
       LoadBounds(tablePath);
    }
-   const bool canRunPanel = !s_running && s_pending.empty() && s_panelRequest.empty();
+   const bool canRunPanel = !s_running && s_pending.empty() && s_panelRequest.empty() && !s_convertRequested;
 
    // Two columns: the settings (groups that can be closed, scrolling) and, always in view, the layout, the color
    // sample, the preview and the preferences
    const float rightW = 300.f * ImGui::GetIO().FontGlobalScale;
    ImGui::BeginChild("settings", ImVec2(-rightW - ImGui::GetStyle().ItemSpacing.x, 0.f), ImGuiChildFlags_None);
+
+   // The "CONVERT TO 2D" section: choose a preset group of parts (catalog of Export2DGroups), with or without the
+   // graphics bake, and convert the open table into <table>_2d/gruppi/<group>/. The conversion calls the same functions
+   // of the -Export2DGroup command line; with graphics it bakes with the flat top-down view the Pinball Editor 2D reads.
+   if (Group("CONVERT TO 2D"))
+   {
+      ImGui::TextWrapped("Choose what to convert. The program takes all the parts of the group for you.");
+      for (const Export2DGroups::Group& group : Export2DGroups::Catalog())
+      {
+         ImGui::PushID(group.name.c_str());
+         if (ImGui::RadioButton(group.title.c_str(), s_convert.groupName == group.name))
+            s_convert.groupName = group.name;
+         ImGui::Indent(ImGui::GetFontSize());
+         ImGui::TextDisabled("%s", group.description.c_str());
+         ImGui::Unindent(ImGui::GetFontSize());
+         ImGui::PopID();
+      }
+      ImGui::Separator();
+      ImGui::Checkbox("With graphics (bake the 2D images)", &s_convert.withGraphics);
+      if (ImGui::IsItemHovered())
+         ImGui::SetTooltip("With graphics: the 2D images of the group are baked too, top-down (the view the Pinball Editor 2D reads).\nWithout graphics: only the pieces, no images.");
+      const Export2DGroups::ConvertPlan plan = Export2DGroups::PlanConvertTo2D(table->m_filename, s_convert);
+      ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+      ImGui::TextWrapped("With graphics: flat top-down view, same screen size of the saved Screen & Framing settings. Saved in:");
+      ImGui::TextWrapped("%s", PathToUTF8(plan.folder).c_str());
+      ImGui::PopStyleColor();
+      if (!plan.ok)
+         ImGui::TextColored(ImVec4(1.f, 0.75f, 0.3f, 1.f), "%s", plan.error.c_str());
+      ImGui::BeginDisabled(!canRunPanel || !plan.ok);
+      if (ImGui::Button(ICON_LC_IMAGE " Convert to 2D", ImVec2(-FLT_MIN, 0.f)))
+      {
+         s_convertRun = s_convert; // the values shown now, not when the save ends
+         s_convertRequested = true;
+      }
+      ImGui::EndDisabled();
+      // Test hook (as VPX_EXPORT2D_PANNELLO): press the button once with the given group
+      static const char* const s_autoConvert = std::getenv("VPX_EXPORT2D_PANNELLO_CONVERTI");
+      if (s_autoConvert != nullptr && *s_autoConvert != '\0' && canRunPanel && plan.ok && !s_convertRequested)
+      {
+         static bool done = false;
+         if (!done)
+         {
+            done = true;
+            s_convert.groupName = s_autoConvert;
+            const char* const graphics = std::getenv("VPX_EXPORT2D_PANNELLO_GRAFICA");
+            s_convert.withGraphics = !(graphics != nullptr && string(graphics) == "0");
+            s_convertRun = s_convert;
+            s_convertRequested = true;
+         }
+      }
+   }
 
    if (Group("1. Screen"))
    {
@@ -748,13 +839,17 @@ static void RenderScreenPanel(PinTable* table)
    {
       std::lock_guard lock(s_mutex);
       if (!s_status.empty())
-         ImGui::TextDisabled("%s", s_status.c_str());
+      {
+         ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+         ImGui::TextWrapped("%s", s_status.c_str());
+         ImGui::PopStyleColor();
+      }
    }
    ImGui::EndChild();
 
-   if (autoFit && canRunPanel)
+   if (autoFit && canRunPanel && !s_convertRequested)
       s_panelRequest = "misura";
-   else if (!s_sampleAsked && canRunPanel)
+   else if (!s_sampleAsked && canRunPanel && !s_convertRequested)
    {
       // No color sample yet for this table: a quick bake of the static table (a few seconds), apart from the real bake
       s_sampleAsked = true;
@@ -762,6 +857,49 @@ static void RenderScreenPanel(PinTable* table)
       if (!std::filesystem::exists(WorkFolder(tablePath) / "fondo.json", e1) && !std::filesystem::exists(SampleFolder(tablePath) / "fondo.json", e2))
          s_panelRequest = "campione";
    }
+   // Test hook (VPX_EXPORT2D_PANNELLO_FOTO): a picture of the program's own window (the screenshot function of this
+   // program on its playfield window, never a capture of the PC screen), then the program closes
+   {
+      static const char* const photoEnv = std::getenv("VPX_EXPORT2D_PANNELLO_FOTO");
+      if (photoEnv != nullptr && *photoEnv != '\0' && g_pplayer != nullptr && g_pplayer->m_playfieldWnd != nullptr)
+      {
+         static int delay = -1;
+         static bool requested = false;
+         static std::atomic<bool> captured { false };
+         static int closeIn = -1;
+         if (delay < 0)
+            delay = 20; // let the panel draw and its first requests settle
+         if (delay > 0)
+            delay--;
+         else if (!requested)
+         {
+            if (s_running || !s_pending.empty() || !s_panelRequest.empty())
+            {
+               delay = 10; // wait for the fit / color sample of the panel to end: a clean picture
+               return;
+            }
+            requested = true;
+            g_pplayer->m_renderer->m_renderDevice->CaptureScreenshot({ g_pplayer->m_playfieldWnd }, { PathFromUTF8(photoEnv) },
+               [](const bool ok) {
+                  PLOGI << "Export 2D panel photo: " << (ok ? "written" : "not written");
+                  captured = true;
+               },
+               3);
+         }
+         else if (captured && closeIn < 0)
+            closeIn = 10;
+         else if (closeIn > 0)
+            closeIn--;
+         else if (closeIn == 0)
+         {
+            closeIn = -2;
+            g_pplayer->SetCloseState(Player::CloseState::CS_CLOSE_APP);
+         }
+      }
+   }
+   // Test hook: the conversion started by VPX_EXPORT2D_PANNELLO_CONVERTI ended -> close the program
+   if (s_convertDone.exchange(false) && std::getenv("VPX_EXPORT2D_PANNELLO_CONVERTI") != nullptr)
+      g_pplayer->SetCloseState(Player::CloseState::CS_CLOSE_APP);
    ImGui::End();
 }
 
@@ -853,10 +991,96 @@ static void Launch(const std::filesystem::path& tablePath, const string& step)
          s_running = false;
       }).detach();
 }
+
+// The Convert button of the "CONVERT TO 2D" section: the table was saved by the editor; a new copy is loaded from the
+// saved file (never the table being edited: the editor keeps drawing it) and converted with Export2DGroups::RunConvertTo2D
+// (ExportGroupWithGraphics or ExportGroup, the same functions of the -Export2DGroup command line). With graphics the bake
+// gets a profile written like the whole table Export 2D (WriteProfile with the saved Screen & Framing settings, passed
+// as -PrefPath <program>/export2d/ -Ini <profile>) with the flat top-down view of the whole table export for the
+// Pinball Editor 2D (full single screen, legacy view without tilt/perspective): TPS reads only flat top-down bakes.
+static void LaunchConvert(const std::filesystem::path& tablePath)
+{
+   const Export2DGroups::ConvertChoice choice = s_convertRun;
+   const Export2DGroups::Group* const group = Export2DGroups::Find(choice.groupName);
+   const Export2DGroups::ConvertPlan plan = Export2DGroups::PlanConvertTo2D(tablePath, choice);
+   if (!plan.ok)
+   {
+      PLOGE << "Export 2D menu: convert to 2D failed: " << plan.error;
+      {
+         std::lock_guard lock(s_mutex);
+         s_status = "Convert to 2D failed: " + plan.error;
+      }
+      s_convertDone = true;
+      return;
+   }
+   vector<string> options;
+   if (choice.withGraphics)
+   {
+      // The same flat top-down view of the whole table export for the Pinball Editor 2D (WriteProfile with the saved
+      // Screen & Framing screen/band settings), so TPS accepts the group bake too.
+      const std::filesystem::path root = g_app->m_fileLocator.GetAppPath(FileLocator::AppSubFolder::Root);
+      const std::filesystem::path prefs = root / "export2d";
+      const std::filesystem::path profile = WriteProfile(tablePath, LoadScreen(tablePath), prefs / "cabinet.ini", false, true, "converti_2d_" + plan.groupName + ".ini");
+      options = { "-PrefPath"s, PathToUTF8(prefs) + "/"s, "-Ini"s, PathToUTF8(profile) };
+   }
+   s_running = true;
+   {
+      std::lock_guard lock(s_mutex);
+      s_status = "Converting: " + (group != nullptr ? group->title : choice.groupName) + (choice.withGraphics ? " with graphics..." : " without graphics...");
+   }
+   PLOGI << "Export 2D menu: convert to 2D: group '" << choice.groupName << "' " << (choice.withGraphics ? "with graphics" : "without graphics") << " from " << PathToUTF8(tablePath);
+   std::thread([choice, tablePath, options]()
+      {
+         Export2DGroups::ExportResult result;
+         CComObject<PinTable>* table = nullptr;
+         CComObject<PinTable>::CreateInstance(&table);
+         table->AddRef();
+         {
+            VPXFileFeedback feedback;
+            if (SUCCEEDED(table->LoadGameFromFilename(tablePath, feedback)))
+               result = Export2DGroups::RunConvertTo2D(table, choice, options, Export2DGroups::DefaultConvertTo2DFunctions());
+            else
+               result.error = "the table file could not be loaded"s;
+         }
+         table->Release();
+         string res;
+         if (result.ok)
+         {
+            const Export2DGroups::Group* const g = Export2DGroups::Find(choice.groupName);
+            res = "Converted: " + (g != nullptr ? g->title : choice.groupName) + " (" + std::to_string(result.parts.size()) + " parts, "
+               + (choice.withGraphics ? "with graphics" : "without graphics") + ") written to " + PathToUTF8(result.folder);
+         }
+         else
+            res = "Convert to 2D failed: " + result.error;
+         PLOGI << "Export 2D menu: " << res;
+         {
+            std::lock_guard lock(s_mutex);
+            s_status = res;
+         }
+         s_running = false;
+         s_convertDone = true;
+      }).detach();
+}
+
+// Releases the GPU resources of the Export 2D window while the render device is still alive (see ReleaseExport2DResources)
+static void ReleaseResources()
+{
+   s_sampleSampler.reset();
+   s_sampleFrom.clear();
+   s_sampleHdr.clear();
+   s_sampleW = s_sampleH = 0;
+   s_sampleB = s_sampleC = s_sampleS = -1.f;
+}
 }
 
 namespace VPX::EditorUI
 {
+
+// Called by the editor UI destructor, before the player destroys the render device
+void ReleaseExport2DResources()
+{
+   Export2DMenu::ReleaseResources();
+}
 
 namespace
 {
@@ -898,11 +1122,20 @@ void EditorChrome::Render(bool showFullUI)
    {
       PinTable* const table = m_editor.m_table->m_liveBaseTable ? m_editor.m_table->m_liveBaseTable : m_editor.m_table;
       Export2DMenu::RenderScreenPanel(table);
-      if (!Export2DMenu::s_panelRequest.empty() && !Export2DMenu::s_running && Export2DMenu::s_pending.empty())
+      if ((!Export2DMenu::s_panelRequest.empty() || Export2DMenu::s_convertRequested) && !Export2DMenu::s_running && Export2DMenu::s_pending.empty())
       {
-         m_editor.SaveTable(); // the step reads the saved file
-         Export2DMenu::s_pending = Export2DMenu::s_panelRequest;
-         Export2DMenu::s_panelRequest.clear();
+         m_editor.SaveTable(); // the steps and the conversion read the saved file
+         if (Export2DMenu::s_convertRequested)
+         {
+            Export2DMenu::s_convertRequested = false;
+            Export2DMenu::s_panelRequest.clear(); // the conversion replaces a pending fit/sample of the panel
+            Export2DMenu::s_pending = "converti";
+         }
+         else
+         {
+            Export2DMenu::s_pending = Export2DMenu::s_panelRequest;
+            Export2DMenu::s_panelRequest.clear();
+         }
       }
    }
 }
@@ -1208,6 +1441,8 @@ void EditorChrome::RenderMenuBar()
          const bool canRun = !Export2DMenu::s_running && Export2DMenu::s_pending.empty() && !table->m_filename.empty();
          if (ImGui::MenuItem(ICON_LC_MONITOR " Screen && Framing...", nullptr, Export2DMenu::s_showScreen, !table->m_filename.empty()))
             Export2DMenu::s_showScreen = true;
+         if (ImGui::MenuItem(ICON_LC_IMAGE " Convert to 2D...", nullptr, Export2DMenu::s_showScreen, !table->m_filename.empty()))
+            Export2DMenu::s_showScreen = true;
          ImGui::Separator();
          static const char* const steps[][2] = { { "fondo", "Bake static table" }, { "palette", "Bake flippers" }, { "luci", "Bake lights" },
             { "pezzi", "Bake moving parts" }, { "palla", "Bake ball" }, { "tutti", "Bake all steps" }, { "esporta", "Check && Export 2D" } };
@@ -1231,7 +1466,10 @@ void EditorChrome::RenderMenuBar()
       if (!Export2DMenu::s_pending.empty() && !editor.IsSaveInProgress())
       {
          PinTable* const table = editor.m_table->m_liveBaseTable ? editor.m_table->m_liveBaseTable : editor.m_table;
-         Export2DMenu::Launch(table->m_filename, Export2DMenu::s_pending);
+         if (Export2DMenu::s_pending == "converti")
+            Export2DMenu::LaunchConvert(table->m_filename);
+         else
+            Export2DMenu::Launch(table->m_filename, Export2DMenu::s_pending);
          Export2DMenu::s_pending.clear();
       }
       if (ImGui::BeginMenu("View"))

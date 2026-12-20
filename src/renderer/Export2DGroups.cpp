@@ -44,13 +44,13 @@ namespace Export2DGroups
 // The types are the ItemTypeEnum of core/ieditable.h. Note that in VPX a slingshot is a surface (with its slingshot
 // animation) and the bumper skirt is part of the bumper, so they travel with those types.
 static const vector<Group> s_catalog = {
-   { "forma"s, "Table shape: surfaces and rubbers"s, { eItemSurface, eItemRubber } },
-   { "rampe"s, "Ramps"s, { eItemRamp } },
-   { "molle"s, "Plungers"s, { eItemPlunger } },
-   { "mobili"s, "Moving parts: flippers, bumpers, targets, spinners, gates, kickers, triggers"s,
+   { "forma"s, "Table shape"s, "The table itself: walls, slingshots and rubbers."s, { eItemSurface, eItemRubber } },
+   { "rampe"s, "Ramps"s, "The ramps."s, { eItemRamp } },
+   { "molle"s, "Plungers"s, "The plungers (the springs that shoot the ball)."s, { eItemPlunger } },
+   { "mobili"s, "Moving parts"s, "Flippers, bumpers, targets, spinners, gates, kickers and triggers."s,
       { eItemFlipper, eItemBumper, eItemHitTarget, eItemSpinner, eItemGate, eItemKicker, eItemTrigger } },
-   { "luci"s, "Lights: inserts, flashers and light sequences"s, { eItemLight, eItemFlasher, eItemLightSeq } },
-   { "tutto"s, "Whole table: every part but timers and the ball"s, {}, true },
+   { "luci"s, "Lights"s, "Lamps, flashers and light sequences."s, { eItemLight, eItemFlasher, eItemLightSeq } },
+   { "tutto"s, "Whole table"s, "Every part of the table (timers and the ball are not included)."s, {}, true },
 };
 
 const vector<Group>& Catalog()
@@ -471,7 +471,8 @@ static bool RunBakeStep(const std::filesystem::path& program, const vector<strin
    return true;
 }
 
-bool BakeGroup(const std::filesystem::path& tableFile, const string& groupName, const std::filesystem::path& groupFolder, string& error)
+bool BakeGroup(const std::filesystem::path& tableFile, const string& groupName, const std::filesystem::path& groupFolder, string& error,
+   const std::vector<std::string>& bakeOptions)
 {
    const std::filesystem::path packFolder = groupFolder / "tavolo";
    if (!std::filesystem::exists(packFolder / "table.json"))
@@ -496,7 +497,7 @@ bool BakeGroup(const std::filesystem::path& tableFile, const string& groupName, 
       error = "cannot create the work folder '"s + PathToUTF8(workFolder) + "'"s;
       return false;
    }
-   const vector<string> forwarded = ForwardedOptions();
+   const vector<string> forwarded = bakeOptions.empty() ? ForwardedOptions() : bakeOptions;
    if (!RunBakeStep(program, forwarded, packFolder, workFolder, groupFolder, groupName, "tutti", error))
       return false;
    if (!std::filesystem::exists(workFolder / "registro.json"))
@@ -516,13 +517,14 @@ bool BakeGroup(const std::filesystem::path& tableFile, const string& groupName, 
    return true;
 }
 
-ExportResult ExportGroupWithGraphics(PinTable* table, const string& groupName, const std::filesystem::path& groupFolder)
+ExportResult ExportGroupWithGraphics(PinTable* table, const string& groupName, const std::filesystem::path& groupFolder,
+   const std::vector<std::string>& bakeOptions)
 {
    ExportResult result = ExportGroup(table, groupName, groupFolder, true);
    if (!result.ok)
       return result;
    string error;
-   if (!BakeGroup(table->m_filename, groupName, groupFolder, error))
+   if (!BakeGroup(table->m_filename, groupName, groupFolder, error, bakeOptions))
    {
       // No half-written group: the folder is removed, as when the export of the pack fails
       std::error_code ec;
@@ -533,6 +535,67 @@ ExportResult ExportGroupWithGraphics(PinTable* table, const string& groupName, c
       return result;
    }
    PLOGI << "Export2D: group '" << groupName << "' baked with graphics in " << PathToUTF8(groupFolder);
+   return result;
+}
+
+ConvertPlan PlanConvertTo2D(const std::filesystem::path& tableFile, const ConvertChoice& choice)
+{
+   ConvertPlan plan;
+   const Group* const group = Find(choice.groupName);
+   if (group == nullptr)
+   {
+      plan.error = "unknown group '"s + choice.groupName + "'"s;
+      return plan;
+   }
+   if (tableFile.empty())
+   {
+      plan.error = "the table has no file: save it first"s;
+      return plan;
+   }
+   plan.groupName = group->name;
+   plan.withGraphics = choice.withGraphics;
+   plan.folder = GroupFolder(tableFile, group->name);
+   plan.ok = true;
+   return plan;
+}
+
+ConvertTo2DFunctions DefaultConvertTo2DFunctions()
+{
+   ConvertTo2DFunctions functions;
+   functions.exportGroup = [](PinTable* table, const string& groupName, const std::filesystem::path& groupFolder, const bool withGraphics)
+   {
+      return ExportGroup(table, groupName, groupFolder, withGraphics);
+   };
+   functions.exportWithGraphics = [](PinTable* table, const string& groupName, const std::filesystem::path& groupFolder, const std::vector<string>& bakeOptions)
+   {
+      return ExportGroupWithGraphics(table, groupName, groupFolder, bakeOptions);
+   };
+   return functions;
+}
+
+ExportResult RunConvertTo2D(PinTable* table, const ConvertChoice& choice, const std::vector<string>& bakeOptions, const ConvertTo2DFunctions& functions)
+{
+   ExportResult result;
+   if (table == nullptr)
+   {
+      result.error = "no table"s;
+      PLOGE << "Export2D: convert to 2D failed: " << result.error;
+      return result;
+   }
+   const ConvertPlan plan = PlanConvertTo2D(table->m_filename, choice);
+   result.folder = plan.folder;
+   if (!plan.ok)
+   {
+      result.error = plan.error;
+      PLOGE << "Export2D: convert to 2D failed: " << result.error;
+      return result;
+   }
+   // The same functions of the -Export2DGroup command line: with graphics exports the pack and bakes the graphics,
+   // without graphics exports only the pack of the group
+   result = plan.withGraphics ? functions.exportWithGraphics(table, plan.groupName, plan.folder, bakeOptions)
+                              : functions.exportGroup(table, plan.groupName, plan.folder, false);
+   if (result.folder.empty())
+      result.folder = plan.folder;
    return result;
 }
 

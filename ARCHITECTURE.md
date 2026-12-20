@@ -96,6 +96,14 @@ balls and flippers over the static prepass).
   Base profile: `<program>/export2d/cabinet.ini`.
 - **Screen & Framing panel**: writes `<table>_2d_lavoro/schermo_2d.json` and a generated profile; color sample from
   `Export2D::LoadColorSample/TonemapColorSample`.
+- **Convert to 2D** (section of the Export 2D window, opened from the Export 2D menu): the catalog of groups of
+  `Export2DGroups` with one line of explanation each, a "With graphics" switch, and the Convert button. The button saves
+  the table, loads a copy of the saved file on a worker thread and calls `Export2DGroups::RunConvertTo2D` (the same
+  functions of `-Export2DGroup`). With graphics the bake gets a profile generated from the saved Screen & Framing
+  settings with the **flat top-down view** of the whole table export for the Pinball Editor 2D (`BGSet = 2`, legacy view
+  with no inclination/layback/perspective), so TPS reads the group bake. The choice/plan/dispatch were kept in
+  `Export2DGroups` (no drawing) and are tested without a window (`tests/misc/test-export2d-groups.cpp`). Seen by the
+  owner: `docs/vpcommunity/EXPORT2D_GROUPS_GUIDE.md` (panel picture taken with the program's own screenshot).
 - `EditorUI::OnTableOpened`: on the first open of a table, parts hidden by the old Win32 editor but visible in game
   are shown, and each view is framed once per table.
 

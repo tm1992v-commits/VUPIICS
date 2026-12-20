@@ -37,6 +37,10 @@ while VPX physics and table script stay unchanged.
   `table.json` of the original table, no script), `pacchetto.json` with the additive `gruppo` field and, by default, the
   standard Export 2D bake of the pack (`play2d.json`, `fondo.png`, `editor2d.json`, ...). `VPX_EXPORT2D_GRAFICA=0` writes
   the pack only (no window, no bake). Tests: `tests/misc/test-export2d-groups.cpp` (unit) + real runs on blankTable.vpz.
+- "Convert to 2D" panel (2026-12-20): section of the Export 2D window in the live editor: list of the groups with one
+  line each, "With graphics" switch, Convert button, status message with the folder written. With graphics the bake uses
+  the flat top-down view the Pinball Editor 2D reads (saved Screen & Framing screen size). Guide:
+  `docs/vpcommunity/EXPORT2D_GROUPS_GUIDE.md`.
 - The asset register of Export 2D leaves out the objects the player adds at run time (implicit playfield mesh, balls the
   script creates at init): they are not in the table file and their moment of appearance varied from run to run, which
   could make the final step ask to redo the whole bake for a runtime ball.
