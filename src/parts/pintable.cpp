@@ -190,8 +190,10 @@ if (it == m_materialMap.end()) \
 if (it == m_textureMap.end()) \
    pEditImage.clear();}
 
+// External packs (TheMelooh Pinball Studio): "tps_z=<height>" in the surface field is a base height (VPU), not a surface name,
+// read by PinTable::GetSurfaceHeight: do not clear it as an invalid surface reference
 #define CLEAN_SURFACE(pEditSurface) \
-{if (!pEditSurface.empty()) \
+{if (!pEditSurface.empty() && !pEditSurface.starts_with("tps_z="s)) \
 { \
 bool found = false; \
 for (const auto item : m_vedit) \
