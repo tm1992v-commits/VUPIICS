@@ -32,10 +32,14 @@ while VPX physics and table script stay unchanged.
   on a screen yet). Visible state parts that are completely behind other static parts are listed in `parti_nascoste`.
 - Play2D: about 60 FPS on a Redmi Note 11 (older build); 3D on the same phone about 4.5 FPS.
 - Export 2D menu and Screen & Framing panel in LiveEdit (panel only partly tested by hand).
-- Export 2D of a preset group of parts, without graphics (2026-12-20): `VPX_EXPORT2D_GRUPPO=forma|rampe|molle|mobili|luci|tutto`
-  with `VPX_EXPORT2D_GRAFICA=0`, or `-Export2DGroup <table> [group]` (no window). Writes `<table>_2d/gruppi/<group>/`:
-  the VPZ pack of the group (`tavolo/`, with `table.json` of the original table, no script) and `pacchetto.json` with the
-  additive `gruppo` field. The graphics bake of a group is not implemented yet. Tests: `tests/misc/test-export2d-groups.cpp`.
+- Export 2D of a preset group of parts (2026-12-20): `VPX_EXPORT2D_GRUPPO=forma|rampe|molle|mobili|luci|tutto` or
+  `-Export2DGroup <table> [group]`. Writes `<table>_2d/gruppi/<group>/`: the VPZ pack of the group (`tavolo/`, with
+  `table.json` of the original table, no script), `pacchetto.json` with the additive `gruppo` field and, by default, the
+  standard Export 2D bake of the pack (`play2d.json`, `fondo.png`, `editor2d.json`, ...). `VPX_EXPORT2D_GRAFICA=0` writes
+  the pack only (no window, no bake). Tests: `tests/misc/test-export2d-groups.cpp` (unit) + real runs on blankTable.vpz.
+- The asset register of Export 2D leaves out the objects the player adds at run time (implicit playfield mesh, balls the
+  script creates at init): they are not in the table file and their moment of appearance varied from run to run, which
+  could make the final step ask to redo the whole bake for a runtime ball.
 - Verified build: Linux Mint 22.3, x86_64, GCC 13.3 (see BUILD.md).
 
 ## What is not verified

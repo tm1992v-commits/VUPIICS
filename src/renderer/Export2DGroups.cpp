@@ -14,10 +14,28 @@
 
 #include <nlohmann/json.hpp>
 
+#include <SDL3/SDL_error.h>
+#include <SDL3/SDL_process.h>
+#include <SDL3/SDL_properties.h>
+#include <SDL3/SDL_stdinc.h>
+#include <SDL3/SDL_timer.h>
+
 #include <ctime>
 #include <fstream>
 #include <map>
 #include <set>
+#include <string>
+
+#ifdef __linux__
+#include <unistd.h>
+#endif
+
+#if defined(__STANDALONE__) && ((defined(__linux__) && !defined(__ANDROID__)) || defined(_WIN32))
+// The command line of this program (core/AppCommands.cpp): the options that choose the settings and the view of the
+// bake of a group are passed on to the runs that do the bake
+extern int g_argc;
+extern const char **g_argv;
+#endif
 
 namespace Export2DGroups
 {
@@ -138,6 +156,26 @@ bool WritePackageManifest(const std::filesystem::path& folder, const string& ori
    return (bool)f;
 }
 
+bool ReadGroupInfo(const std::filesystem::path& folder, GroupInfo& info)
+{
+   std::ifstream f(folder / "pacchetto.json");
+   if (!f)
+      return false;
+   const nlohmann::json m = nlohmann::json::parse(f, nullptr, false);
+   if (!m.is_object() || !m.contains("gruppo") || !m["gruppo"].is_object())
+      return false;
+   const nlohmann::json& g = m["gruppo"];
+   info = GroupInfo();
+   info.name = g.value("nome", ""s);
+   info.withGraphics = g.value("con_grafica", false);
+   info.originTable = g.value("tavolo_origine", ""s);
+   if (g.contains("pezzi") && g["pezzi"].is_array())
+      for (const nlohmann::json& p : g["pezzi"])
+         if (p.is_string())
+            info.parts.push_back(p.get<string>());
+   return true;
+}
+
 std::filesystem::path FinalFolder(const std::filesystem::path& tableFile)
 {
    if (const char* const v = std::getenv("VPX_EXPORT2D_USCITA"); v && *v)
@@ -148,6 +186,34 @@ std::filesystem::path FinalFolder(const std::filesystem::path& tableFile)
 std::filesystem::path GroupFolder(const std::filesystem::path& tableFile, const string& groupName)
 {
    return FinalFolder(tableFile) / "gruppi" / groupName;
+}
+
+std::filesystem::path GroupWorkFolder(const std::filesystem::path& tableFile, const string& groupName)
+{
+   // The work folder of the table: VPX_EXPORT2D when set (as the Export 2D menu and the scripts give it), else the
+   // standard <table>_2d_lavoro next to the table. The groups have their own sub folder: the asset register of a group
+   // is never the one of the whole table.
+   std::filesystem::path work;
+   if (const char* const v = std::getenv("VPX_EXPORT2D"); v && *v)
+      work = std::filesystem::path(v);
+   else
+      work = tableFile.parent_path() / (tableFile.stem().string() + "_2d_lavoro");
+   return work / "gruppi" / groupName;
+}
+
+bool IsGroupPackFolder(const std::filesystem::path& tableFile, const string& groupName)
+{
+   // The pack of a group is <final folder>/gruppi/<group>/tavolo: when the table in play is this pack, the 2D export is
+   // the bake of the group itself
+   if (tableFile.empty() || groupName.empty())
+      return false;
+   std::error_code ec;
+   const std::filesystem::path abs = std::filesystem::weakly_canonical(tableFile, ec);
+   if (ec)
+      return false;
+   const std::filesystem::path folder = abs.parent_path();
+   return lowerCase(abs.filename().string()) == "tavolo"s && lowerCase(folder.filename().string()) == lowerCase(groupName)
+      && lowerCase(folder.parent_path().filename().string()) == "gruppi"s;
 }
 
 ExportResult ExportGroup(PinTable* table, const string& groupName, const std::filesystem::path& groupFolder, const bool withGraphics)
@@ -283,6 +349,190 @@ ExportResult ExportGroup(PinTable* table, const string& groupName, const std::fi
       PLOGI << "Export2D: group '" << group->name << "' (" << result.parts.size() << " parts) written to " << PathToUTF8(groupFolder);
    else
       PLOGE << "Export2D: group export failed: " << result.error;
+   return result;
+}
+
+// Path of this program: the steps of the bake of a group run in new runs of the same program, as the Export 2D menu does
+// with the table. Empty when it can not be told.
+static std::filesystem::path SelfProgram()
+{
+#if defined(_MSC_VER) || defined(__MINGW32__)
+   wchar_t buffer[4096];
+   const DWORD length = GetModuleFileNameW(nullptr, buffer, (DWORD)std::size(buffer));
+   if (length > 0 && length < std::size(buffer))
+      return std::filesystem::path(buffer);
+#elif defined(__linux__)
+   char buffer[4096];
+   const ssize_t length = ::readlink("/proc/self/exe", buffer, sizeof(buffer) - 1);
+   if (length > 0)
+   {
+      buffer[length] = '\0';
+      return std::filesystem::path(string(buffer, (size_t)length));
+   }
+#else
+   (void)0;
+#endif
+   return {};
+}
+
+// Options of the current command line that choose the settings and the view of the bake (-PrefPath, -Ini, -TableIni):
+// passed on to the runs of the group bake, so the group is framed and tonemapped like the table it comes from
+static vector<string> ForwardedOptions()
+{
+   vector<string> args;
+#if defined(__STANDALONE__) && ((defined(__linux__) && !defined(__ANDROID__)) || defined(_WIN32))
+   for (int i = 1; i + 1 < g_argc; i++)
+   {
+      const string opt = lowerCase(g_argv[i]);
+      if (opt == "-prefpath"s || opt == "/prefpath"s || opt == "-ini"s || opt == "/ini"s || opt == "-tableini"s || opt == "/tableini"s)
+      {
+         args.push_back(g_argv[i]);
+         args.push_back(g_argv[i + 1]);
+         i++;
+      }
+   }
+#endif
+   return args;
+}
+
+// One step of the 2D export of a group (tutti or esporta) in a new run of this program on the pack of the group, with
+// the work folder and the final folder of the group and the group bake marker. True when the run ends with exit code 0
+// within the time limit.
+static bool RunBakeStep(const std::filesystem::path& program, const vector<string>& forwarded, const std::filesystem::path& packFolder,
+   const std::filesystem::path& workFolder, const std::filesystem::path& groupFolder, const string& groupName, const char* const step, string& error)
+{
+   vector<string> args;
+   args.push_back(PathToUTF8(program));
+   for (const string& arg : forwarded)
+      args.push_back(arg);
+   args.push_back("-Play"s);
+   args.push_back(PathToUTF8(packFolder));
+   vector<const char*> argv;
+   argv.reserve(args.size() + 1);
+   for (const string& arg : args)
+      argv.push_back(arg.c_str());
+   argv.push_back(nullptr);
+
+   SDL_Environment* const env = SDL_CreateEnvironment(true);
+   if (env == nullptr)
+   {
+      error = "cannot build the environment of the group bake: "s + SDL_GetError();
+      return false;
+   }
+   SDL_SetEnvironmentVariable(env, "VPX_EXPORT2D", PathToUTF8(workFolder).c_str(), true);
+   SDL_SetEnvironmentVariable(env, "VPX_EXPORT2D_PASSO", step, true);
+   SDL_SetEnvironmentVariable(env, "VPX_EXPORT2D_USCITA", PathToUTF8(groupFolder).c_str(), true);
+   SDL_SetEnvironmentVariable(env, "VPX_EXPORT2D_GRUPPO", groupName.c_str(), true);
+   SDL_SetEnvironmentVariable(env, "VPX_EXPORT2D_GRUPPO_COTTURA", "1", true);
+
+   std::string commandLine;
+   for (const char* const arg : argv)
+      if (arg)
+         commandLine += (commandLine.empty() ? ""s : " "s) + arg;
+   PLOGI << "Export2D: group '" << groupName << "': step " << step << " in a new run: " << commandLine;
+
+   const SDL_PropertiesID props = SDL_CreateProperties();
+   SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, argv.data());
+   SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ENVIRONMENT_POINTER, env);
+   const string workingDir = PathToUTF8(program.parent_path());
+   if (!workingDir.empty())
+      SDL_SetStringProperty(props, SDL_PROP_PROCESS_CREATE_WORKING_DIRECTORY_STRING, workingDir.c_str());
+   SDL_Process* const process = SDL_CreateProcessWithProperties(props);
+   SDL_DestroyProperties(props);
+   if (process == nullptr)
+   {
+      error = "cannot start the step '"s + step + "' of the group bake: "s + SDL_GetError();
+      SDL_DestroyEnvironment(env);
+      return false;
+   }
+   constexpr uint64_t timeLimitMs = 1800ull * 1000ull; // same limit as the Export 2D menu (30 minutes)
+   const uint64_t start = SDL_GetTicks();
+   int exitCode = -1;
+   bool done = false;
+   while (!(done = SDL_WaitProcess(process, false, &exitCode)))
+   {
+      if (SDL_GetTicks() - start > timeLimitMs)
+      {
+         SDL_KillProcess(process, true);
+         error = "the step '"s + step + "' of the group bake took more than 30 minutes";
+         break;
+      }
+      SDL_Delay(100);
+   }
+   SDL_DestroyProcess(process);
+   SDL_DestroyEnvironment(env);
+   if (!done)
+      return false;
+   if (exitCode != 0)
+   {
+      error = "the step '"s + step + "' of the group bake failed (exit code "s + std::to_string(exitCode) + ")"s;
+      return false;
+   }
+   return true;
+}
+
+bool BakeGroup(const std::filesystem::path& tableFile, const string& groupName, const std::filesystem::path& groupFolder, string& error)
+{
+   const std::filesystem::path packFolder = groupFolder / "tavolo";
+   if (!std::filesystem::exists(packFolder / "table.json"))
+   {
+      error = "the pack of the group is missing: '"s + PathToUTF8(packFolder) + "'"s;
+      return false;
+   }
+   const std::filesystem::path program = SelfProgram();
+   if (program.empty())
+   {
+      error = "the path of this program is unknown: the bake of the group can not be started"s;
+      return false;
+   }
+   // The work folder of the bake of the group is written again from scratch: the asset register of an older export of
+   // the group is never kept
+   const std::filesystem::path workFolder = GroupWorkFolder(tableFile, groupName);
+   std::error_code ec;
+   std::filesystem::remove_all(workFolder, ec);
+   std::filesystem::create_directories(workFolder, ec);
+   if (ec)
+   {
+      error = "cannot create the work folder '"s + PathToUTF8(workFolder) + "'"s;
+      return false;
+   }
+   const vector<string> forwarded = ForwardedOptions();
+   if (!RunBakeStep(program, forwarded, packFolder, workFolder, groupFolder, groupName, "tutti", error))
+      return false;
+   if (!std::filesystem::exists(workFolder / "registro.json"))
+   {
+      error = "the step 'tutti' of the group bake wrote no asset register in '"s + PathToUTF8(workFolder) + "'"s;
+      return false;
+   }
+   if (!RunBakeStep(program, forwarded, packFolder, workFolder, groupFolder, groupName, "esporta", error))
+      return false;
+   // What the graphics bake of the group must leave in its folder
+   for (const char* const file : { "play2d.json", "fondo.png", "editor2d.json", "pacchetto.json" })
+      if (!std::filesystem::exists(groupFolder / file))
+      {
+         error = "the graphics bake of the group wrote no "s + file + " in '"s + PathToUTF8(groupFolder) + "'"s;
+         return false;
+      }
+   return true;
+}
+
+ExportResult ExportGroupWithGraphics(PinTable* table, const string& groupName, const std::filesystem::path& groupFolder)
+{
+   ExportResult result = ExportGroup(table, groupName, groupFolder, true);
+   if (!result.ok)
+      return result;
+   string error;
+   if (!BakeGroup(table->m_filename, groupName, groupFolder, error))
+   {
+      // No half-written group: the folder is removed, as when the export of the pack fails
+      std::error_code ec;
+      std::filesystem::remove_all(groupFolder, ec);
+      result.ok = false;
+      result.error = error;
+      PLOGE << "Export2D: group '" << groupName << "' graphics bake failed: " << error;
+      return result;
+   }
+   PLOGI << "Export2D: group '" << groupName << "' baked with graphics in " << PathToUTF8(groupFolder);
    return result;
 }
 

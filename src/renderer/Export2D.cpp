@@ -65,6 +65,7 @@ static string s_passo = "tutti"s;
 static int s_gruppo = -1; // -1 unknown, 0 whole table, 1 group
 static string s_gruppoNome;
 static int s_grafica = -1; // -1 unknown, 0 without graphics, 1 with graphics
+static int s_gruppoCottura = -1; // -1 unknown, 0 no, 1 this run is the graphics bake of the pack of a group
 static const char* const PASSI[] = { "fondo", "palette", "luci", "pezzi", "palla" };
 static bool Passo(const string& p) { return s_passo == p || (s_passo == "tutti" && p != "esporta"); }
 static bool IsMover(const string& kind) { return kind == "spinner" || kind == "cancello"; } // parts with a physical angle
@@ -149,28 +150,27 @@ bool GroupWithGraphics()
    return s_grafica == 1;
 }
 
-// Export 2D of a group without graphics (VPX_EXPORT2D_GRUPPO + VPX_EXPORT2D_GRAFICA=0): the pack of the group is written
-// here, at the start of the table session, and the player closes at once: no bake, no images. A whole table export, or a
-// group with graphics, goes on as usual (the bake).
+// Export 2D of a preset group (VPX_EXPORT2D_GRUPPO): the group folder is written here, at the start of the table
+// session, and the player closes at once (the whole table is never baked). VPX_EXPORT2D_GRAFICA=0 writes the pack of the
+// group only; with graphics the pack is followed by the standard Export 2D bake of the pack (ExportGroupWithGraphics,
+// steps tutti and esporta in new runs of this program). A whole table export, or the bake of the pack of a group, goes
+// on as usual.
 void ExportGroupOnStart(PinTable* table)
 {
    if (!IsEnabled() || table == nullptr || GetGroup().empty())
       return;
-   if (GroupWithGraphics())
-   {
-      // Baking the graphics of a group is not available yet: nothing is baked (not even the whole table) and the run ends
-      PLOGE << "Export2D: the graphics of group '" << GetGroup() << "' are not available yet: set VPX_EXPORT2D_GRAFICA=0 to export the parts of the group only";
-      s_enabled = 0;
-      if (g_pplayer)
-         g_pplayer->SetCloseState(Player::CloseState::CS_CLOSE_APP);
+   // The graphics bake of the pack of the group (the table in play is the pack): the normal bake runs on it
+   if (IsGroupBake())
       return;
-   }
    PinTable* const design = table->m_liveBaseTable ? table->m_liveBaseTable : table;
    const std::filesystem::path folder = Export2DGroups::GroupFolder(design->m_filename, GetGroup());
-   const Export2DGroups::ExportResult result = Export2DGroups::ExportGroup(design, GetGroup(), folder, false);
+   const bool withGraphics = GroupWithGraphics();
+   const Export2DGroups::ExportResult result = withGraphics ? Export2DGroups::ExportGroupWithGraphics(design, GetGroup(), folder)
+                                                            : Export2DGroups::ExportGroup(design, GetGroup(), folder, false);
    if (!result.ok)
       PLOGE << "Export2D: group '" << GetGroup() << "' NOT exported: " << result.error;
-   // Nothing more is baked in this run: the export is off (no static prepass captured, no sprite jobs, no work folder)
+   // Nothing more is baked in this run: the export is off (no static prepass captured of the whole table, no sprite
+   // jobs, no work folder of the table)
    s_enabled = 0;
    if (g_pplayer)
       g_pplayer->SetCloseState(Player::CloseState::CS_CLOSE_APP);
@@ -203,6 +203,21 @@ static PinTable* DesignTable()
    return (t && t->m_liveBaseTable) ? t->m_liveBaseTable : t;
 }
 
+bool IsGroupBake()
+{
+   if (GetGroup().empty())
+      return false;
+   if (s_gruppoCottura < 0)
+   {
+      const char* const v = std::getenv("VPX_EXPORT2D_GRUPPO_COTTURA"); // set by Export2DGroups::BakeGroup
+      s_gruppoCottura = (v && *v && string(v) != "0") ? 1 : 0;
+   }
+   if (s_gruppoCottura == 1)
+      return true;
+   const PinTable* const t = DesignTable();
+   return t != nullptr && Export2DGroups::IsGroupPackFolder(t->m_filename, GetGroup());
+}
+
 // Fingerprint of a part = its data as written in the .vpx + the original data of the images and materials it names.
 // A name found by mistake inside other data only adds data to the fingerprint (a redo too many, never one missing).
 static string ComputeFingerprint(PinTable* table, IEditable* part)
@@ -229,6 +244,16 @@ static string ComputeFingerprint(PinTable* table, IEditable* part)
    return HexId(h);
 }
 
+// Part added to the table by the running player session (the implicit playfield mesh, the balls the script creates in
+// its init events...): it is not part of the table as written in the file, it has no fingerprint in the file and the
+// moment it appears changes from run to run (a ball created before or after the asset register is taken). The asset
+// register leaves these parts out, or a whole table bake would randomly ask to redo everything for a ball of the game.
+static bool IsSessionObject(const IEditable* const part)
+{
+   const PinTable* const t = g_pplayer ? g_pplayer->m_ptable : nullptr;
+   return t != nullptr && part != nullptr && t->IsPlayerSessionObject(part);
+}
+
 // Taken before the script starts (it changes timers, lights, decorations...): the table as it is in the file
 static std::map<string, string> s_startFingerprints;
 static string s_startScript;
@@ -240,7 +265,7 @@ void SnapshotFingerprints(PinTable* table)
    PinTable* const design = table->m_liveBaseTable ? table->m_liveBaseTable : table;
    s_startFingerprints.clear();
    for (IEditable* part : design->GetParts())
-      if (part->GetItemType() != eItemTimer) // timers draw nothing
+      if (part->GetItemType() != eItemTimer && !IsSessionObject(part)) // timers draw nothing, session objects are not in the file
          s_startFingerprints[part->GetName()] = ComputeFingerprint(design, part);
    s_startScript = HexId(Fnv(design->m_script_text.data(), design->m_script_text.size()));
    PLOGI << "Export2D: fingerprints of " << s_startFingerprints.size() << " parts taken before the script starts";
@@ -3081,7 +3106,7 @@ static void UpdateRegister()
    {
       nlohmann::json& sec = section("fondo");
       for (IEditable* part : g_pplayer->m_ptable->GetParts())
-         if (part->GetItemType() != eItemTimer)
+         if (part->GetItemType() != eItemTimer && !IsSessionObject(part))
             add(sec, part->GetName());
    }
    if (s_sphase == SPhase::Done)
@@ -3168,7 +3193,7 @@ static bool CheckRegister()
    // Objects added to the table after the steps
    if (hasSteps && reg["passi"].contains("fondo") && reg["passi"]["fondo"].contains("oggetti"))
       for (IEditable* part : g_pplayer->m_ptable->GetParts())
-         if (const string name = part->GetName(); part->GetItemType() != eItemTimer && !reg["passi"]["fondo"]["oggetti"].contains(name))
+         if (const string name = part->GetName(); part->GetItemType() != eItemTimer && !IsSessionObject(part) && !reg["passi"]["fondo"]["oggetti"].contains(name))
          {
             why("fondo", "nuovo: " + name);
             const ItemTypeEnum t = part->GetItemType();
@@ -3952,6 +3977,20 @@ private:
 static bool WriteTablePack(const std::filesystem::path& out)
 {
    const std::filesystem::path dest = out / "tavolo";
+   // When the baked table IS the pack in <out>/tavolo (the graphics bake of a group: Export2DGroups::ExportGroup writes
+   // the pack of the group there and the bake runs on it), the pack is already there: rewriting it would delete the file
+   // the table was loaded from. Keep it as it is.
+   if (g_pplayer != nullptr && g_pplayer->m_ptable != nullptr)
+   {
+      const PinTable* const played = g_pplayer->m_ptable;
+      const std::filesystem::path source = played->m_liveBaseTable ? played->m_liveBaseTable->m_filename : played->m_filename;
+      std::error_code ec;
+      if (!source.empty() && std::filesystem::equivalent(source, dest, ec) && !ec)
+      {
+         PLOGI << "Export2D: original table pack kept in " << PathToUTF8(dest) << " (it is the table of the bake)";
+         return true;
+      }
+   }
    std::error_code ec;
    std::filesystem::remove_all(dest, ec); // only our own sub folder of the export folder, written again below
    std::filesystem::create_directories(dest, ec);
@@ -3972,6 +4011,23 @@ static bool WriteManifest(const std::filesystem::path& out)
 {
    // only the table file name, never a path of the PC
    const string originTable = g_pplayer ? PathToUTF8(std::filesystem::path(g_pplayer->m_ptable->m_filename).filename()) : string();
+   if (IsGroupBake())
+   {
+      // The graphics bake of the pack of a group: the manifest keeps the "gruppo" field of the group, written with the
+      // pack by Export2DGroups::ExportGroup (same name, original table and parts), and lists the files written now
+      Export2DGroups::GroupInfo group;
+      if (!Export2DGroups::ReadGroupInfo(out, group))
+      {
+         // No manifest of the group in the folder: the group is the table being baked (it holds only the group's parts)
+         group.name = GetGroup();
+         group.originTable = originTable;
+         if (PinTable* const t = DesignTable())
+            for (IEditable* const part : Export2DGroups::Parts(t, group.name))
+               group.parts.push_back(part->GetName());
+      }
+      group.withGraphics = true;
+      return Export2DGroups::WritePackageManifest(out, group.originTable, &group);
+   }
    return Export2DGroups::WritePackageManifest(out, originTable, nullptr);
 }
 

@@ -446,6 +446,20 @@ void ViewSetup::ComputeMVP(const PinTable* const table, const float aspect, cons
    for (IEditable* editable : table->GetParts())
       editable->GetBoundingVertices(bounds, isLegacy ? &legacy_bounds : nullptr); // Collect part bounds to fit the legacy mode camera?
 
+   // A table whose parts give no legacy bounding vertices (only lights, flippers, bumpers... for instance the pack of the
+   // lights or of the moving parts of the Export 2D groups) has nothing to fit: the bounds of its parts (the playfield
+   // mesh added by the player, which is the rectangle of the table) are used, or the table rectangle itself. Without
+   // them the fitted camera would be NaN and the table could be neither shown nor baked.
+   if (isLegacy && legacy_bounds.empty())
+   {
+      if (!bounds.empty())
+         legacy_bounds = bounds;
+      else
+         for (const float x : { table->m_left, table->m_right })
+            for (const float y : { table->m_top, table->m_bottom })
+               legacy_bounds.emplace_back(x, y, 0.f);
+   }
+
    // Compute translation
    // Also setup a dedicated matView (complete matrix stack excepted projection) to be able to compute near and far plane
    if (isLegacy)

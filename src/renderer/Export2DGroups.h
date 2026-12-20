@@ -9,6 +9,8 @@
 //                    SHA-256 of every file of the folder
 //   tavolo/          the VPZ pack of the group: table.json, parts/, materials/, images/, sounds/, fonts/, meshes/,
 //                    collections/, manifest.json (no table script)
+//   play2d.json, fondo.png, editor2d.json, ...   with graphics only: the standard Export 2D bake of the pack of the
+//                    group (the pack itself is the table of the bake, baked in its own work folder)
 
 #pragma once
 
@@ -71,13 +73,34 @@ namespace Export2DGroups
    std::filesystem::path FinalFolder(const std::filesystem::path& tableFile);
    // The folder of a group: <final folder>/gruppi/<group name>
    std::filesystem::path GroupFolder(const std::filesystem::path& tableFile, const string& groupName);
+   // The work folder of the 2D bake of a group (fondo.json, sprites, registro.json): <work folder>/gruppi/<group name>,
+   // where the work folder is VPX_EXPORT2D when set, else <table>_2d_lavoro next to the table. Kept apart from the work
+   // folder of the whole table: the asset register of the group is its own.
+   std::filesystem::path GroupWorkFolder(const std::filesystem::path& tableFile, const string& groupName);
+   // True when the given table file is the pack of the group as ExportGroup writes it (<final folder>/gruppi/<group>/
+   // tavolo): the 2D export of this pack is the graphics bake of the group, not another export of the group itself
+   bool IsGroupPackFolder(const std::filesystem::path& tableFile, const string& groupName);
 
    // Writes the group folder of a table:
    //  - tavolo/        the VPZ pack of the group: its parts with all their fields and the assets they name
    //                   (PinTable::SavePartsToJSONPack), completed by the table definition of the original table, written
    //                   and read back by the standard pack writer/loader (PinTable::SaveToJSON), without script
    //  - pacchetto.json the manifest with the "gruppo" field (withGraphics -> "con_grafica") and the SHA-256 of every file
-   // The baked graphics of the group, when asked for, are added by the Export 2D bake (Export2D.cpp), which writes the
-   // manifest again once the images are in the folder.
+   // The baked graphics of the group, when asked for, are added by ExportGroupWithGraphics below, which runs the standard
+   // Export 2D bake (steps tutti and esporta) on the pack and rewrites the manifest once the images are in the folder.
    ExportResult ExportGroup(PinTable* table, const string& groupName, const std::filesystem::path& groupFolder, bool withGraphics);
+
+   // Reads the additive "gruppo" field of pacchetto.json in the given folder (as ExportGroup writes it): false when there
+   // is no manifest, no "gruppo" field or it is not readable
+   bool ReadGroupInfo(const std::filesystem::path& folder, GroupInfo& info);
+
+   // Runs the graphics bake of an exported group: two new runs of this same program on the pack of the group (the
+   // standard Export 2D pipeline: step "tutti", then step "esporta"), with GroupWorkFolder as work folder and the group
+   // folder as final folder. The options of the current command line that choose the settings and the view (-PrefPath,
+   // -Ini, -TableIni) are passed on, so the group is framed like the table it comes from. The work folder is written
+   // again from scratch. Returns false and sets error when a run fails or the group folder is not complete.
+   bool BakeGroup(const std::filesystem::path& tableFile, const string& groupName, const std::filesystem::path& groupFolder, string& error);
+   // The export of a group with graphics: ExportGroup (manifest "con_grafica": true) then BakeGroup. When the bake
+   // fails the group folder is removed (no half-written group) and result.ok is false.
+   ExportResult ExportGroupWithGraphics(PinTable* table, const string& groupName, const std::filesystem::path& groupFolder);
 }

@@ -24,9 +24,15 @@ namespace Export2D
    // VPX_EXPORT2D_GRAFICA=0 asks for the parts of the group only, with no bake (default: with graphics).
    const string& GetGroup();
    bool GroupWithGraphics();
-   // Called at the start of a table session (player.cpp): with a group asked for, writes the group folder
-   // (Export2DGroups::ExportGroup, parts only: the graphics bake of a group is not available yet) and closes the player,
-   // with no bake. Does nothing otherwise.
+   // True when this run IS the graphics bake of the pack of a group: VPX_EXPORT2D_GRUPPO_COTTURA is set (by
+   // Export2DGroups::BakeGroup, which starts the steps of the group bake in new runs of this program) or the table in
+   // play is the pack of the group (<...>/gruppi/<group>/tavolo). The bake then runs as usual on that table and the
+   // final manifest keeps the "gruppo" field.
+   bool IsGroupBake();
+   // Called at the start of a table session (player.cpp): with a group asked for (and not its own bake), writes the
+   // group folder (parts only with VPX_EXPORT2D_GRAFICA=0, else the pack and its graphics bake through
+   // Export2DGroups::ExportGroupWithGraphics) and closes the player, with no bake of the whole table. Does nothing
+   // otherwise.
    void ExportGroupOnStart(PinTable* table);
 
    // SHA-256 of a file (hex, lower case); size receives its size in bytes

@@ -143,8 +143,9 @@ private:
 
 
 // Export 2D of a preset group of parts of a table (Export2DGroups.h): writes <table>_2d/gruppi/<group>/ with the VPZ
-// pack of the group and its manifest. Without graphics by default (no window, no bake): the group name is the argument or
-// VPX_EXPORT2D_GRUPPO, VPX_EXPORT2D_GRAFICA=0/1 says whether the graphics of the group are baked too.
+// pack of the group, its manifest and, with graphics (the default), the standard Export 2D bake of the pack (steps tutti
+// and esporta in new runs of this program, which open their window). The group name is the argument or VPX_EXPORT2D_GRUPPO;
+// VPX_EXPORT2D_GRAFICA=0 asks for the parts pack only (no window, no bake).
 class Export2DGroupCommand : public TableBasedCommand
 {
 public:

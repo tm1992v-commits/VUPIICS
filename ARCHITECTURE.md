@@ -33,7 +33,8 @@ Enabled by environment variables, read once:
 | `VPX_EXPORT2D_USCITA=<folder>` | optional destination of the final folder (default `<table>_2d` next to the table) |
 | `VPX_EXPORT2D_LUCI=0` | skip the lights |
 | `VPX_EXPORT2D_GRUPPO=<group>` | export one preset group of parts instead of the whole table: `forma`, `rampe`, `molle`, `mobili`, `luci`, `tutto` (`src/renderer/Export2DGroups.h`) |
-| `VPX_EXPORT2D_GRAFICA=0` | with a group: write only the parts pack, no bake |
+| `VPX_EXPORT2D_GRAFICA=0` | with a group: write only the parts pack, no bake (default: the pack and its graphics bake) |
+| `VPX_EXPORT2D_GRUPPO_COTTURA=1` | set by the group bake itself: this run IS the graphics bake of the pack of a group (`<...>/gruppi/<group>/tavolo`) |
 
 Flow of one bake:
 1. `SnapshotFingerprints()` stores a fingerprint of each part and of the script *before* the script runs (timers
@@ -61,10 +62,25 @@ its own into `<table>_2d/gruppi/<group>/`:
 - `tavolo/` — a regular VPZ pack with only those parts and all their fields (`PinTable::SavePartsToJSONPack`, then
   `PinTable::SaveToJSON` for `table.json` with the table definition of the original table, no script);
 - `pacchetto.json` — the same manifest of the whole-table export (schema 1) with the additive `gruppo` field
-  (`nome`, `con_grafica`, `tavolo_origine`, `pezzi`) and the SHA-256 of every file.
+  (`nome`, `con_grafica`, `tavolo_origine`, `pezzi`) and the SHA-256 of every file;
+- with graphics (the default): the standard Export 2D bake of the pack — `play2d.json`, `fondo.png`, `sopra.png`,
+  atlases, `editor2d.json`, `peso.json`, ... — in the same folder.
 
-From the command line: `-Export2DGroup <table> [group]` (no window; the group name may come from
-`VPX_EXPORT2D_GRUPPO`). The baked graphics of a group (with `VPX_EXPORT2D_GRAFICA` not 0) are not implemented yet.
+With graphics the bake is the standard one (steps `tutti` and `esporta`), run on the **pack of the group** as the table:
+`Export2DGroups::BakeGroup` starts two new runs of the same program with the pack as `-Play` table, the group work folder
+(`<work folder>/gruppi/<group>`, written from scratch) as `VPX_EXPORT2D`, the group folder as `VPX_EXPORT2D_USCITA` and
+`VPX_EXPORT2D_GRUPPO_COTTURA=1`; `-PrefPath`, `-Ini` and `-TableIni` of the current command line are passed on, so the
+group is framed and tonemapped like the table it comes from. In the bake `Export2D::IsGroupBake()` is true: the table
+in play is the pack of the group, the normal bake runs on it (a table with no script bakes as any other), `WriteTablePack`
+keeps the pack (it IS the table of the bake) and the final manifest keeps the `gruppo` field (`con_grafica` true).
+
+From the command line: `-Export2DGroup <table> [group]` (the group name may come from `VPX_EXPORT2D_GRUPPO`).
+`VPX_EXPORT2D_GRAFICA=0` writes only the pack, with no window and no bake. The same through the environment:
+`VPX_EXPORT2D=<folder> VPX_EXPORT2D_GRUPPO=<group> -Play <table>`.
+
+Note on the view: a group table has only the parts of the group, so the legacy camera has no bounding vertices to fit
+for a group of lights or moving parts; `ViewSetup::ComputeMVP` then fits the part bounds (the playfield mesh added by
+the player, i.e. the table rectangle) instead of producing a NaN camera.
 
 ## 2. Play2D — `src/renderer/Play2D.h/.cpp`
 

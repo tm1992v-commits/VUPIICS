@@ -463,17 +463,11 @@ void Export2DGroupCommand::Execute()
       m_exitCode = 1;
       return;
    }
-   if (Export2D::GroupWithGraphics())
-   {
-      // Baking the graphics of a group needs the player and its renderer: not available from this command yet
-      ShowMessage(MsgSeverity::Error, "The graphics bake of a group is not available yet: set VPX_EXPORT2D_GRAFICA=0 to export the parts of the group only", "Export 2D Group");
-      m_exitCode = 1;
-      return;
-   }
-
    CComObject<PinTable>* table = LoadTable();
    m_groupFolder = Export2DGroups::GroupFolder(table->m_filename, groupName);
-   const Export2DGroups::ExportResult result = Export2DGroups::ExportGroup(table, groupName, m_groupFolder, false);
+   const bool withGraphics = Export2D::GroupWithGraphics();
+   const Export2DGroups::ExportResult result = withGraphics ? Export2DGroups::ExportGroupWithGraphics(table, groupName, m_groupFolder)
+                                                            : Export2DGroups::ExportGroup(table, groupName, m_groupFolder, false);
    table->Release();
    if (!result.ok)
    {
@@ -481,7 +475,8 @@ void Export2DGroupCommand::Execute()
       m_exitCode = 1;
       return;
    }
-   std::cout << "Group '" << groupName << "' of " << result.parts.size() << " parts exported to '" << PathToUTF8(m_groupFolder) << "'\n";
+   std::cout << "Group '" << groupName << "' of " << result.parts.size() << " parts exported" << (withGraphics ? " with the graphics bake" : " without graphics")
+             << " to '" << PathToUTF8(m_groupFolder) << "'\n";
 }
 
 
@@ -569,7 +564,7 @@ static const CommandLineOption options[] = {
    { OPTION_AUDIT, "Audit"s, "[table filename] Audit the table"s },
    { OPTION_CONVERT, "Convert"s, "[source path] [target path]  Convert a table between the .vpx and VPZ pack formats (a folder path selects folder pack mode)"s },
    { OPTION_EXPORT2DGROUP, "Export2DGroup"s,
-      "[table filename] [group]  Export 2D of a preset group of parts (forma, rampe, molle, mobili, luci, tutto): writes <table>_2d/gruppi/<group>/ with the VPZ pack of the group. The group may be given by VPX_EXPORT2D_GRUPPO. Parts only, with no graphics bake: set VPX_EXPORT2D_GRAFICA=0"s },
+      "[table filename] [group]  Export 2D of a preset group of parts (forma, rampe, molle, mobili, luci, tutto): writes <table>_2d/gruppi/<group>/ with the VPZ pack of the group and, by default, its Export 2D graphics bake (play2d.json, fondo.png, editor2d.json). The group may be given by VPX_EXPORT2D_GRUPPO. Parts only, with no graphics bake: set VPX_EXPORT2D_GRAFICA=0"s },
    { OPTION_CAPTURE_ATTRACT, "CaptureAttract"s, "Capture an attract mode video"s },
    { OPTION_CUSTOM1, "c1"s, "Custom value 1"s },
    { OPTION_CUSTOM2, "c2"s, "Custom value 2"s },

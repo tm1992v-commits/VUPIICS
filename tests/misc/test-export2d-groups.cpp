@@ -444,3 +444,99 @@ TEST_CASE("Export 2D groups: without graphics, from the command")
    std::filesystem::remove_all(tableDir, ec);
    table->Release();
 }
+
+TEST_CASE("Export 2D groups: with graphics, the manifest the bake keeps and the work folder")
+{
+   std::error_code ec;
+   CComObject<PinTable>* const table = BuildTestTable();
+   const std::filesystem::path dir = GroupsTmpDir("gruppi-con-grafica");
+   const std::filesystem::path tableFile = dir / "sintetico.vpz";
+   {
+      TestFileFeedback feedback;
+      REQUIRE(SUCCEEDED(table->SaveToJSON(tableFile, feedback)));
+   }
+
+   // The pack and the manifest of a group with graphics: "con_grafica" true, and the pack is where the bake expects it
+   // (<final folder>/gruppi/<group>/tavolo), so the 2D export of that pack is the bake of the group
+   const std::filesystem::path groupFolder = dir / "sintetico_2d" / "gruppi" / "luci";
+   const Export2DGroups::ExportResult result = Export2DGroups::ExportGroup(table, "luci", groupFolder, true);
+   REQUIRE(result.ok);
+   CHECK(Export2DGroups::IsGroupPackFolder(groupFolder / "tavolo", "luci"));
+   CHECK(!Export2DGroups::IsGroupPackFolder(tableFile, "luci"));
+   CHECK(!Export2DGroups::IsGroupPackFolder(groupFolder / "tavolo", "molle"));
+   CHECK(!Export2DGroups::IsGroupPackFolder(groupFolder, "luci"));
+
+   // The "gruppo" field of the manifest read back (the bake of the group keeps it in the final manifest). The table
+   // was loaded from blankTable.vpz and saved to sintetico.vpz: the origin is the file the table was loaded from
+   Export2DGroups::GroupInfo info;
+   REQUIRE(Export2DGroups::ReadGroupInfo(groupFolder, info));
+   CHECK(info.name == "luci");
+   CHECK(info.withGraphics);
+   CHECK(info.originTable == "blankTable.vpz");
+   CHECK(info.parts == result.parts);
+   Export2DGroups::GroupInfo none;
+   CHECK(!Export2DGroups::ReadGroupInfo(dir, none));                     // no manifest in this folder
+   CHECK(!Export2DGroups::ReadGroupInfo(groupFolder / "tavolo", none)); // the VPX pack manifest has no "gruppo" field
+
+   // The manifest written again at the end of the bake (as the final step of the Export 2D does): the files of the bake
+   // are listed with their SHA-256 and the "gruppo" field stays, with graphics true
+   {
+      std::ofstream f(groupFolder / "play2d.json", std::ios::trunc);
+      f << "{}\n";
+   }
+   std::filesystem::create_directories(groupFolder / "velati", ec);
+   {
+      std::ofstream f(groupFolder / "velati" / "insert.png", std::ios::binary | std::ios::trunc);
+      f << "not really a png";
+   }
+   REQUIRE(Export2DGroups::WritePackageManifest(groupFolder, info.originTable, &info));
+   Export2DGroups::GroupInfo after;
+   REQUIRE(Export2DGroups::ReadGroupInfo(groupFolder, after));
+   CHECK(after.name == "luci");
+   CHECK(after.withGraphics);
+   CHECK(after.originTable == "blankTable.vpz");
+   CHECK(after.parts == result.parts);
+   const nlohmann::json manifest = nlohmann::json::parse(ReadText(groupFolder / "pacchetto.json"));
+   CHECK(manifest["gruppo"]["con_grafica"].get<bool>() == true);
+   CHECK(manifest["file"].contains("play2d.json"));
+   CHECK(manifest["file"].contains("velati/insert.png"));
+   CHECK(manifest["file"].contains("tavolo/table.json"));
+   for (const auto& [key, value] : manifest["file"].items())
+   {
+      const std::filesystem::path file = groupFolder / key;
+      INFO("file ", key);
+      REQUIRE(std::filesystem::exists(file));
+      uint64_t size = 0;
+      CHECK(value["sha256"].get<string>() == Export2D::Sha256File(file, size));
+      CHECK(value["byte"].get<uint64_t>() == size);
+   }
+
+   // The work folder of the bake of a group: in gruppi/<group> under the work folder of the table (VPX_EXPORT2D when
+   // set, else <table>_2d_lavoro next to the table), never the folder of the whole table's asset register
+   const char* const previous = std::getenv("VPX_EXPORT2D");
+   const string previousValue = previous ? previous : "";
+#ifdef _WIN32
+   _putenv_s("VPX_EXPORT2D", "");
+#else
+   unsetenv("VPX_EXPORT2D");
+#endif
+   CHECK(Export2DGroups::GroupWorkFolder(tableFile, "luci") == dir / "sintetico_2d_lavoro" / "gruppi" / "luci");
+   const std::filesystem::path work = dir / "lavoro";
+#ifdef _WIN32
+   _putenv_s("VPX_EXPORT2D", PathToUTF8(work).c_str());
+#else
+   setenv("VPX_EXPORT2D", PathToUTF8(work).c_str(), 1);
+#endif
+   CHECK(Export2DGroups::GroupWorkFolder(tableFile, "luci") == work / "gruppi" / "luci");
+#ifdef _WIN32
+   _putenv_s("VPX_EXPORT2D", previousValue.c_str());
+#else
+   if (previous)
+      setenv("VPX_EXPORT2D", previousValue.c_str(), 1);
+   else
+      unsetenv("VPX_EXPORT2D");
+#endif
+
+   std::filesystem::remove_all(dir, ec);
+   table->Release();
+}
